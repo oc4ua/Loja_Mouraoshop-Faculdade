@@ -1086,13 +1086,30 @@ def contexto_loja():
             "itens_carrinho": sum(carrinho.values()), "SLUG_DA_CATEGORIA": SLUG_DA_CATEGORIA}
 
 
+# produto cuja foto representa cada categoria na página inicial
+FOTO_DA_CATEGORIA = {"Processador": "7891000000042", "Placa-mãe": "7891000000110", "Memória RAM": "7891000000172",
+                     "Armazenamento": "7891000000202", "Placa de vídeo": "7891000000240", "Fonte": "7891000000271",
+                     "Gabinete": "7891000000301", "Periférico": "7891000000349"}
+
+
+def atalhos_categorias():
+    """Atalhos de categoria com a foto de um produto real (o escolhido acima ou o primeiro com foto)."""
+    lista = []
+    for slug, categoria in SLUGS.items():
+        produtos = db().execute("SELECT * FROM produtos WHERE ativo=1 AND categoria=? ORDER BY codigo=? DESC, preco_venda DESC",
+                                (categoria, FOTO_DA_CATEGORIA.get(categoria, ""))).fetchall()
+        foto = next((f for f in (foto_url(p) for p in produtos) if f), None)
+        lista.append({"slug": slug, "nome": NOME_CATEGORIA[categoria], "categoria": categoria, "foto": foto})
+    return lista
+
+
 @app.route("/")
 def loja_inicio():
     ofertas = vitrine("preco_antigo > preco_venda", ordem="(preco_antigo - preco_venda) / preco_antigo DESC")
     secoes = [(NOME_CATEGORIA[c], SLUG_DA_CATEGORIA[c], vitrine("categoria=?", (c,), "estoque=0, preco_venda DESC", 4))
               for c in ("Placa de vídeo", "Processador", "Armazenamento", "Periférico")]
     destaque = sorted((o for o in ofertas if o["estoque"] > 0), key=lambda o: o["economia"], reverse=True)[:5]
-    return render_template("loja_inicio.html", banner=destaque,
+    return render_template("loja_inicio.html", banner=destaque, atalhos=atalhos_categorias(),
                            ofertas=ofertas, secoes=secoes)
 
 
