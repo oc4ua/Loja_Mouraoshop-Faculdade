@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}MouraoShop{% endblock %} · MouraoShop</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  <aside class="lateral">
+    <div class="marca">MouraoShop<small>{{ 'Administração' if area == 'admin' else 'Equipe da loja' }}</small></div>
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      {% macro item(endpoint, texto, ativos=[]) %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'ativo' if ep == endpoint or ep in ativos }}">{{ texto }}</a>
+      {% endmacro %}
+      {% if area == 'admin' %}
+        {{ item('admin_painel', 'Painel') }}
+        <div class="grupo">Estoque</div>
+        {{ item('admin_produtos', 'Produtos', ['admin_produto_ver', 'admin_produto_form']) }}
+        {{ item('admin_entradas', 'Entrada de mercadoria') }}
+        {{ item('admin_fornecedores', 'Fornecedores') }}
+        <div class="grupo">Relatórios</div>
+        {{ item('admin_vendas', 'Vendas', ['admin_comprovante']) }}
+        {{ item('admin_caixas', 'Fechamentos de caixa') }}
+        {{ item('admin_os_lista', 'Ordens de serviço', ['admin_os_ver']) }}
+        {{ item('admin_clientes', 'Clientes cadastrados') }}
+      {% else %}
+        {% if usuario.perfil != 'tecnico' %}
+        <div class="grupo">Vendas</div>
+        {{ item('vend_pdv', 'Frente de caixa') }}
+        {{ item('vend_caixa', 'Caixa') }}
+        {{ item('vend_vendas', 'Vendas realizadas', ['vend_comprovante']) }}
+        {% endif %}
+        <div class="grupo">Assistência</div>
+        {{ item('vend_os_lista', 'Ordens de serviço', ['vend_os_ver', 'vend_os_nova']) }}
+        {{ item('vend_garantia', 'Consultar garantia') }}
+      {% endif %}
+    </nav>
+    <div class="usuario">
+      {{ usuario.nome }}
+      <span>{{ {'admin':'Administrador','vendedor':'Vendedor','tecnico':'Técnico'}[usuario.perfil] }} · <a href="{{ url_for('admin_sair' if area == 'admin' else 'vend_sair') }}">Sair</a></span>
+    </div>
+  </aside>
+  <main class="conteudo">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ cat }}" role="status">{{ msg }}</div>
+    {% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

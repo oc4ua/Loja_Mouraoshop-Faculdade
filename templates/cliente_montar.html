@@ -1,0 +1,147 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}Montar seu PC{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Monte seu PC</h1><p>Escolha as peças. A gente confere se tudo é compatível e mostra o que o PC roda.</p></div>
+  <a class="btn sec" href="{{ url_for('cliente_monte_pra_mim') }}">Prefere que a gente monte? Monte pra mim</a></div>
+<div class="montador">
+  <div class="pilha">
+  <div class="painel">
+    {% for cat, chave in etapas %}
+    <div class="etapa" id="etapa-{{ chave }}">
+      <label for="sel-{{ chave }}">{{ cat }}</label>
+      <select id="sel-{{ chave }}" data-chave="{{ chave }}">
+        <option value="">Nenhum</option>
+        {% for p in grupos[chave] %}
+        <option value="{{ p.id }}" {{ 'disabled' if p.estoque == 0 }}>{{ p.marca }} {{ p.nome }} · {{ p.preco_venda|brl }}{{ ' (esgotado)' if p.estoque == 0 }}</option>
+        {% endfor %}
+      </select>
+      <div class="spec" id="spec-{{ chave }}"></div>
+    </div>
+    {% endfor %}
+  </div>
+  <section class="painel">
+    <div class="topo" style="margin-bottom:.5rem"><h2 style="margin:0">Roda ou não roda?</h2>
+      <select id="res" style="width:auto" aria-label="Resolução">{% for k, v in RESOLUCOES.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select></div>
+    <div class="chips" id="jogos-chips">{% for j in desempenho.jogos %}<label class="chip"><input type="checkbox" value="{{ j.id }}" {{ 'checked' if j.id in ['valorant','fortnite','cyberpunk'] }}><span>{{ j.nome }}</span></label>{% endfor %}</div>
+    <div class="tabela-rolagem" style="margin-top:.75rem"><table>
+      <thead><tr><th>Jogo</th><th>Qualidade</th><th>Fluidez</th><th>Observação</th></tr></thead>
+      <tbody id="tabela-jogos"></tbody>
+    </table></div>
+    <p class="ajuda">Estimativa da MouraoShop com base no desempenho de cada peça. Os números reais variam com o jogo e as configurações.</p>
+  </section>
+  </div>
+  <aside class="painel pagar">
+    <div class="mini">Total do seu PC</div>
+    <div class="total-grande" id="total">R$ 0,00</div>
+    <div class="mini" id="parcelado"></div>
+    <h3 style="margin-top:1rem">Consumo de energia</h3>
+    <div class="linha-valor"><span id="consumo">75 W</span><span class="mini" id="recomendada"></span></div>
+    <div class="medidor"><div id="medidor" style="width:0"></div></div>
+    <div class="mini" id="uso-fonte">Escolha uma fonte para ver o uso.</div>
+    <h3 style="margin-top:1rem">Compatibilidade</h3>
+    <ul class="alerta-lista" id="alertas"></ul>
+    <button class="btn cobre" id="enviar" style="width:100%;padding:.8rem">Comprar este PC</button>
+    <p class="ajuda">As peças vão para o carrinho e você segue para o pagamento.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='desempenho.js') }}"></script>
+<script>
+const GRUPOS = {{ grupos|tojson }};
+const DES = {{ desempenho|tojson }};
+function atualizarJogos() {
+  const cpu = escolhido('cpu'), gpu = escolhido('gpu'), res = document.getElementById('res').value;
+  const marcados = [...document.querySelectorAll('#jogos-chips input:checked')].map((c) => c.value);
+  const linhas = DES.jogos.filter((j) => marcados.includes(j.id)).map((j) => {
+    const e = estimarDesempenho(cpu, gpu, j, res, DES);
+    const obs = !cpu ? '' : e.gargalo && e.classe !== 'ok' ? `Quem limita: ${e.gargalo}` : e.gargalo ? `Próximo upgrade: ${e.gargalo}` : 'Sobra desempenho';
+    return `<tr><td>${j.nome}</td><td><span class="tag ${e.classe}">${e.nivel}</span></td><td class="mini">${e.fps}</td><td class="mini">${obs}</td></tr>`;
+  });
+  document.getElementById('tabela-jogos').innerHTML = linhas.join('') || '<tr><td colspan="4" class="vazio">Marque os jogos que você quer jogar.</td></tr>';
+}
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const chaves = Object.keys(GRUPOS);
+const sel = (k) => document.getElementById('sel-' + k);
+const escolhido = (k) => GRUPOS[k].find((p) => p.id == sel(k).value);
+
+function specs(p) {
+  if (!p) return '';
+  const partes = [];
+  if (p.socket) partes.push('Soquete ' + p.socket);
+  if (p.tipo_memoria) partes.push(p.tipo_memoria);
+  if (p.consumo_w) partes.push(p.consumo_w + ' W');
+  if (p.potencia_w) partes.push(p.potencia_w + ' W de potência');
+  partes.push('garantia de ' + p.garantia_meses + ' meses');
+  return partes.join(' · ');
+}
+
+function verificar() {
+  const s = {};
+  chaves.forEach((k) => { s[k] = escolhido(k); });
+  const problemas = [], marcar = new Set();
+  if (s.cpu && s.placa && s.cpu.socket !== s.placa.socket) {
+    problemas.push(`O processador usa soquete ${s.cpu.socket}, mas a placa-mãe é ${s.placa.socket}.`);
+    marcar.add('cpu'); marcar.add('placa');
+  }
+  if (s.ram && s.placa && s.ram.tipo_memoria !== s.placa.tipo_memoria) {
+    problemas.push(`A memória é ${s.ram.tipo_memoria}, mas a placa-mãe aceita ${s.placa.tipo_memoria}.`);
+    marcar.add('ram'); marcar.add('placa');
+  }
+  const consumo = 75 + chaves.reduce((t, k) => t + ((s[k] && s[k].consumo_w) || 0), 0);
+  const recomendada = Math.floor(consumo * 1.3);
+  if (s.fonte && s.fonte.potencia_w < recomendada) {
+    problemas.push(`A fonte de ${s.fonte.potencia_w} W é fraca para este PC. Escolha uma de ${recomendada} W ou mais.`);
+    marcar.add('fonte');
+  }
+  chaves.forEach((k) => {
+    document.getElementById('etapa-' + k).classList.toggle('problema', marcar.has(k));
+    document.getElementById('spec-' + k).textContent = specs(s[k]);
+  });
+  const total = chaves.reduce((t, k) => t + ((s[k] && s[k].preco_venda) || 0), 0);
+  document.getElementById('total').textContent = brl(total);
+  document.getElementById('parcelado').textContent = total ? `ou 12x de ${brl(total / 12)} no cartão` : '';
+  document.getElementById('consumo').textContent = consumo + ' W';
+  document.getElementById('recomendada').textContent = 'fonte ideal: ' + recomendada + ' W ou mais';
+  const med = document.getElementById('medidor');
+  if (s.fonte) {
+    const uso = Math.round(consumo / s.fonte.potencia_w * 100);
+    med.style.width = Math.min(uso, 100) + '%';
+    med.classList.toggle('alto', uso > 77);
+    document.getElementById('uso-fonte').textContent = `Uso de ${uso}% da fonte de ${s.fonte.potencia_w} W.`;
+  } else {
+    med.style.width = '0';
+    document.getElementById('uso-fonte').textContent = 'Escolha uma fonte para ver o uso.';
+  }
+  const algum = chaves.some((k) => s[k]);
+  document.getElementById('alertas').innerHTML = problemas.length
+    ? problemas.map((p) => `<li>${p}</li>`).join('')
+    : `<li class="ok">${algum ? 'Todas as peças escolhidas são compatíveis.' : 'Escolha as peças para conferir.'}</li>`;
+  document.getElementById('enviar').disabled = !algum || problemas.length > 0;
+  const montagem = {};
+  chaves.forEach((k) => { if (sel(k).value) montagem[k] = sel(k).value; });
+  try { localStorage.setItem('mouraoshop-montagem', JSON.stringify(montagem)); } catch (e) {}
+  return montagem;
+}
+
+document.getElementById('enviar').onclick = async () => {
+  const pecas = verificar();
+  const resp = await fetch('/montar/comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pecas }) });
+  const dados = await resp.json();
+  if (!resp.ok) { alert(dados.erro); return; }
+  try { localStorage.removeItem('mouraoshop-montagem'); } catch (e) {}
+  window.location = dados.ir;
+};
+
+// recupera as peças escolhidas antes do login
+try {
+  const salvo = JSON.parse(localStorage.getItem('mouraoshop-montagem') || '{}');
+  Object.entries(salvo).forEach(([k, v]) => { if (sel(k)) sel(k).value = v; });
+} catch (e) {}
+chaves.forEach((k) => sel(k).addEventListener('change', () => { verificar(); atualizarJogos(); }));
+document.getElementById('res').addEventListener('change', atualizarJogos);
+document.querySelectorAll('#jogos-chips input').forEach((c) => c.addEventListener('change', atualizarJogos));
+verificar(); atualizarJogos();
+</script>
+{% endblock %}

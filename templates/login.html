@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} · MouraoShop</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="login-pagina">
+  <section class="login-arte">
+    <svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="#b87333" stroke-width="3" stroke-linecap="round">
+        <path d="M-10 90 H120 L160 130 H420"/><path d="M-10 170 H60 L100 210 H260 L300 250 H420"/>
+        <path d="M80 620 V460 L130 410 V300"/><path d="M220 620 V500 L270 450 H420"/>
+        <path d="M330 -10 V60 L290 100 V180"/><path d="M-10 380 H40 L90 330 H200"/>
+      </g>
+      <g fill="#133a2e" stroke="#d9955a" stroke-width="3">
+        <circle cx="160" cy="130" r="7"/><circle cx="100" cy="210" r="7"/><circle cx="130" cy="300" r="7"/>
+        <circle cx="270" cy="450" r="7"/><circle cx="290" cy="180" r="7"/><circle cx="200" cy="330" r="7"/>
+      </g>
+      <rect x="170" y="270" width="120" height="120" rx="6" fill="#1d4d3e" stroke="#d9955a" stroke-width="2"/>
+    </svg>
+    <div><h1>MouraoShop</h1><p>{{ titulo }}</p></div>
+  </section>
+  <section class="login-form">
+    <form method="post">
+      <h2 style="font-size:1.4rem">Entrar</h2>
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      <div class="campo"><label for="login">Usuário</label><input id="login" name="login" autofocus required></div>
+      <div class="campo"><label for="senha">Senha</label><input id="senha" name="senha" type="password" required></div>
+      <button class="btn" style="width:100%">Entrar</button>
+      <div class="contas">Contas de demonstração:
+        {% for l, s in contas %}<button type="button" data-l="{{ l }}" data-s="{{ s }}">{{ l }}</button>{{ ', ' if not loop.last }}{% endfor %}
+      </div>
+    </form>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.contas button').forEach(b => b.onclick = () => {
+  document.getElementById('login').value = b.dataset.l;
+  document.getElementById('senha').value = b.dataset.s;
+  b.closest('form').submit();
+});
+</script>
+</body>
+</html>

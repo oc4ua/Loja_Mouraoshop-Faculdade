@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ p.nome }}{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>{{ p.nome }}</h1><p>{{ p.marca }} · {{ p.categoria }} · código {{ p.codigo }}</p></div>
+  <div class="acoes"><a class="btn sec" href="{{ url_for('admin_produto_form', pid=p.id) }}">Editar</a><a class="btn" href="{{ url_for('admin_entradas') }}">Registrar entrada</a></div></div>
+<div class="grade g4">
+  <div class="painel indicador"><div class="rotulo">Em estoque</div><div class="valor">{{ p.estoque }}</div><div class="extra">mínimo {{ p.estoque_minimo }}</div></div>
+  <div class="painel indicador"><div class="rotulo">Preço de venda</div><div class="valor">{{ p.preco_venda|brl }}</div><div class="extra">custo {{ p.preco_custo|brl }}</div></div>
+  <div class="painel indicador"><div class="rotulo">Garantia</div><div class="valor">{{ p.garantia_meses }} meses</div></div>
+  <div class="painel indicador"><div class="rotulo">Especificação</div><div class="valor" style="font-size:1.1rem">{{ p.socket or '' }} {{ p.tipo_memoria or '' }} {% if p.consumo_w %}{{ p.consumo_w }} W{% endif %}{% if p.potencia_w %}{{ p.potencia_w }} W{% endif %}{% if not (p.socket or p.tipo_memoria or p.consumo_w or p.potencia_w) %}—{% endif %}</div></div>
+</div>
+<div class="grade g2" style="margin-top:1rem">
+  {% if p.tem_serial %}
+  <div class="painel">
+    <h2>Números de série</h2>
+    <div class="tabela-rolagem" style="max-height:380px;overflow-y:auto"><table>
+      <tr><th>Serial</th><th>Situação</th><th></th></tr>
+      {% for s in seriais %}
+      <tr><td><span class="serial">{{ s.serial }}</span></td>
+        <td>{% if s.status == 'disponivel' %}<span class="tag ok">Disponível</span>{% elif s.status == 'vendido' %}<span class="tag cobre">Vendido</span>{% else %}<span class="tag">Usado em OS #{{ s.os_id }}</span>{% endif %}</td>
+        <td>{% if s.venda_id %}<a class="mini" href="{{ url_for('admin_comprovante', vid=s.venda_id) }}">venda #{{ s.venda_id }}</a>{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  {% endif %}
+  <div class="painel">
+    <h2>Entradas de mercadoria</h2>
+    <table>
+      <tr><th>Data</th><th>Fornecedor</th><th class="num">Qtd.</th><th class="num">Custo un.</th></tr>
+      {% for e in entradas %}<tr><td>{{ e.data|data }}</td><td>{{ e.fornecedor or '—' }}</td><td class="num">{{ e.quantidade }}</td><td class="num">{{ e.custo_unit|brl }}</td></tr>
+      {% else %}<tr><td colspan="4" class="vazio">Nenhuma entrada registrada.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

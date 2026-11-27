@@ -1,0 +1,101 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao %}
+{% block titulo %}Finalizar compra{% endblock %}
+{% block conteudo %}
+<h1>Finalizar compra</h1>
+<form method="post" class="montador" style="margin-top:1rem" id="form-checkout" novalidate>
+  <div class="pilha">
+    <section class="painel">
+      <h2>Como você quer receber?</h2>
+      <div class="opcoes-escolha">
+        <label class="opcao"><input type="radio" name="entrega" value="retirada" {{ 'checked' if dados.get('entrega') != 'entrega' }}>
+          <span><strong>Retirar na loja</strong><span class="mini">Grátis · pronto em até 2 horas após a confirmação</span></span></label>
+        <label class="opcao"><input type="radio" name="entrega" value="entrega" {{ 'checked' if dados.get('entrega') == 'entrega' }}>
+          <span><strong>Receber em casa</strong><span class="mini">{% if frete_entrega == 0 %}Frete grátis nesta compra{% else %}{{ frete_entrega|brl }} · grátis acima de {{ FRETE_GRATIS_ACIMA|brl }}{% endif %}</span></span></label>
+      </div>
+      <div id="box-endereco" {{ 'hidden' if dados.get('entrega') != 'entrega' }} style="margin-top:1rem">
+        <div class="linha-form">
+          <div class="campo"><label for="cep">CEP</label><input id="cep" name="cep" inputmode="numeric" placeholder="00000-000" value="{{ dados.get('cep', '') }}"></div>
+          <div class="campo" style="grid-column: span 2"><label for="rua">Rua</label><input id="rua" name="rua" value="{{ dados.get('rua', '') }}"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="numero">Número</label><input id="numero" name="numero" value="{{ dados.get('numero', '') }}"></div>
+          <div class="campo"><label for="complemento">Complemento</label><input id="complemento" name="complemento" value="{{ dados.get('complemento', '') }}"></div>
+          <div class="campo"><label for="bairro">Bairro</label><input id="bairro" name="bairro" value="{{ dados.get('bairro', '') }}"></div>
+          <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" value="{{ dados.get('cidade', '') }}"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="painel">
+      <h2>Pagamento</h2>
+      <div class="opcoes-escolha">
+        <label class="opcao"><input type="radio" name="forma" value="pix" {{ 'checked' if dados.get('forma') != 'credito' }}>
+          <span><strong>PIX</strong><span class="mini">Aprovação na hora</span></span></label>
+        <label class="opcao"><input type="radio" name="forma" value="credito" {{ 'checked' if dados.get('forma') == 'credito' }}>
+          <span><strong>Cartão de crédito</strong><span class="mini">Em até 12x sem juros</span></span></label>
+      </div>
+      <div id="box-cartao" {{ 'hidden' if dados.get('forma') != 'credito' }} style="margin-top:1rem">
+        <div class="campo"><label for="cartao">Número do cartão</label><input id="cartao" name="cartao" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23">
+          <div class="ajuda">Simulação: use 4111 1111 1111 1111 com qualquer validade futura. O número completo não é guardado.</div></div>
+        <div class="campo"><label for="nome_cartao">Nome impresso no cartão</label><input id="nome_cartao" name="nome_cartao" autocomplete="cc-name" value="{{ dados.get('nome_cartao', '') }}"></div>
+        <div class="linha-form">
+          <div class="campo"><label for="validade">Validade</label><input id="validade" name="validade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></div>
+          <div class="campo"><label for="cvv">CVV</label><input id="cvv" name="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></div>
+          <div class="campo"><label for="parcelas">Parcelas</label><select id="parcelas" name="parcelas"></select></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="painel pagar">
+    <h2>Resumo</h2>
+    {% for i in itens %}
+    <div class="resumo-item"><span class="mini-foto">{{ ilustracao(i) }}</span>
+      <span>{{ i.nome }}{% if i.qtd > 1 %} <span class="mini">×{{ i.qtd }}</span>{% endif %}</span><span class="num">{{ i.subtotal|brl }}</span></div>
+    {% endfor %}
+    <div class="linha-valor" style="margin-top:.5rem"><span>Produtos</span><span>{{ subtotal|brl }}</span></div>
+    <div class="linha-valor"><span>Frete</span><span id="frete">{{ 'Grátis' if frete == 0 else frete|brl }}</span></div>
+    <div class="linha-valor destaque"><span>Total</span><span id="total">{{ (subtotal + frete)|brl }}</span></div>
+    <button class="btn cobre" id="pagar" style="width:100%;padding:.85rem;margin-top:1rem">Pagar com PIX</button>
+    <p class="ajuda">Ambiente de demonstração: nenhum valor é cobrado de verdade.</p>
+  </aside>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const SUBTOTAL = {{ subtotal }}, FRETE = {{ frete_entrega }};
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const $ = (id) => document.getElementById(id);
+const marcado = (nome) => document.querySelector(`input[name="${nome}"]:checked`).value;
+
+function atualizar() {
+  const entrega = marcado('entrega') === 'entrega', cartao = marcado('forma') === 'credito';
+  $('box-endereco').hidden = !entrega;
+  $('box-cartao').hidden = !cartao;
+  const frete = entrega ? FRETE : 0, total = SUBTOTAL + frete;
+  $('frete').textContent = frete ? brl(frete) : 'Grátis';
+  $('total').textContent = brl(total);
+  const atual = $('parcelas').value || '1';
+  $('parcelas').innerHTML = Array.from({ length: 12 }, (_, k) =>
+    `<option value="${k + 1}">${k + 1}x de ${brl(total / (k + 1))}${k ? ' sem juros' : ''}</option>`).join('');
+  $('parcelas').value = atual;
+  $('pagar').textContent = cartao ? `Pagar ${brl(total)} no cartão` : 'Pagar com PIX';
+}
+document.querySelectorAll('input[name="entrega"], input[name="forma"]').forEach((r) => r.addEventListener('change', atualizar));
+$('cartao').addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 19);
+  e.target.value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+});
+$('validade').addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+  e.target.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+});
+$('cep').addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 8);
+  e.target.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+});
+$('form-checkout').addEventListener('submit', () => { $('pagar').disabled = true; $('pagar').textContent = 'Processando pagamento…'; });
+atualizar();
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block titulo %}Caixa{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Caixa</h1>
+  <p>{% if caixa %}Aberto em {{ caixa.abertura|data }} com {{ caixa.valor_inicial|brl }} de troco inicial.{% else %}Nenhum caixa aberto para você.{% endif %}</p></div>
+  {% if caixa %}<a class="btn cobre" href="{{ url_for('vend_pdv') }}">Ir para a frente de caixa</a>{% endif %}
+</div>
+
+{% if not caixa %}
+<div class="painel" style="max-width:420px">
+  <h2>Abrir caixa</h2>
+  <form method="post">
+    <div class="campo"><label for="vi">Troco inicial (R$)</label><input id="vi" name="valor_inicial" type="number" step="0.01" min="0" value="200.00" autofocus></div>
+    <button class="btn">Abrir caixa</button>
+  </form>
+</div>
+{% else %}
+<div class="grade g3">
+  <div class="painel indicador"><div class="rotulo">Vendas neste caixa</div><div class="valor">{{ resumo.total|brl }}</div><div class="extra">{{ resumo.qtd }} venda(s)</div></div>
+  <div class="painel indicador"><div class="rotulo">Dinheiro esperado na gaveta</div><div class="valor">{{ resumo.esperado|brl }}</div><div class="extra">troco inicial + dinheiro + suprimentos − sangrias</div></div>
+  <div class="painel">
+    <h3>Por forma de pagamento</h3>
+    {% for f in resumo.por_forma %}<div class="linha-valor"><span>{{ FORMAS[f.forma] }}</span><span>{{ f.total|brl }}</span></div>
+    {% else %}<p class="mini">Nenhuma venda ainda.</p>{% endfor %}
+  </div>
+</div>
+<div class="grade g2" style="margin-top:1rem">
+  <div class="painel">
+    <h2>Sangria ou suprimento</h2>
+    <form method="post" action="{{ url_for('vend_caixa_movimento') }}">
+      <div class="linha-form">
+        <div class="campo"><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="sangria">Sangria (retirar)</option><option value="suprimento">Suprimento (colocar)</option></select></div>
+        <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" type="number" step="0.01" min="0.01" required></div>
+      </div>
+      <div class="campo"><label for="desc">Motivo</label><input id="desc" name="descricao" placeholder="Ex.: depósito no cofre"></div>
+      <button class="btn sec">Registrar</button>
+    </form>
+    {% if resumo.movimentos %}
+    <table style="margin-top:1rem">
+      {% for m in resumo.movimentos %}<tr><td>{{ m.data|data }}</td><td><span class="tag {{ 'aviso' if m.tipo=='sangria' else 'ok' }}">{{ m.tipo }}</span></td><td>{{ m.descricao }}</td><td class="num">{{ m.valor|brl }}</td></tr>{% endfor %}
+    </table>{% endif %}
+  </div>
+  <div class="painel">
+    <h2>Fechar caixa</h2>
+    <p class="mini">Conte o dinheiro da gaveta e informe o valor. O sistema compara com o esperado.</p>
+    <form method="post" action="{{ url_for('vend_caixa_fechar') }}" onsubmit="return confirm('Fechar o caixa agora?')">
+      <div class="campo"><label for="vc">Valor contado (R$)</label><input id="vc" name="valor_contado" type="number" step="0.01" min="0" required></div>
+      <button class="btn perigo">Fechar caixa</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if historico %}
+<div class="painel" style="margin-top:1rem">
+  <h2>Últimos fechamentos</h2>
+  <div class="tabela-rolagem"><table>
+    <tr><th>Operador</th><th>Abertura</th><th>Fechamento</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferença</th></tr>
+    {% for h in historico %}{% set dif = (h.valor_contado - h.valor_esperado)|round(2) %}
+    <tr><td>{{ h.nome }}</td><td>{{ h.abertura|data }}</td><td>{{ h.fechamento|data }}</td><td class="num">{{ h.valor_esperado|brl }}</td><td class="num">{{ h.valor_contado|brl }}</td>
+      <td class="num"><span class="tag {{ 'ok' if dif == 0 else 'erro' if dif < 0 else 'aviso' }}">{{ dif|brl }}</span></td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

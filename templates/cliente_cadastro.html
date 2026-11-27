@@ -1,0 +1,20 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}Criar conta{% endblock %}
+{% block conteudo %}
+<form method="post" class="painel cartao-login" style="max-width:480px">
+  <h1 style="font-size:1.4rem">Criar conta</h1>
+  <p class="mini" style="margin:.25rem 0 1.25rem">Use o mesmo CPF informado no caixa: suas compras e ordens de serviço anteriores aparecem automaticamente.</p>
+  <div class="campo"><label for="nome">Nome completo</label><input id="nome" name="nome" value="{{ dados.get('nome', '') }}" required autofocus></div>
+  <div class="campo"><label for="cpf">CPF</label><input id="cpf" name="cpf" inputmode="numeric" placeholder="000.000.000-00" value="{{ dados.get('cpf', '') }}" required></div>
+  <div class="linha-form">
+    <div class="campo"><label for="tel">Telefone</label><input id="tel" name="telefone" value="{{ dados.get('telefone', '') }}"></div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" value="{{ dados.get('email', '') }}"></div>
+  </div>
+  <div class="linha-form">
+    <div class="campo"><label for="senha">Senha</label><input id="senha" name="senha" type="password" minlength="6" required><div class="ajuda">Mínimo de 6 caracteres.</div></div>
+    <div class="campo"><label for="senha2">Repita a senha</label><input id="senha2" name="senha2" type="password" minlength="6" required></div>
+  </div>
+  <button class="btn" style="width:100%">Criar conta</button>
+  <p class="mini" style="margin-top:1rem">Já tem conta? <a href="{{ url_for('cliente_entrar', proximo=proximo) }}">Entrar</a></p>
+</form>
+{% endblock %}

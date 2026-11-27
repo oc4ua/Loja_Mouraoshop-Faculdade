@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block titulo %}Venda #{{ v.id }}{% endblock %}
+{% block conteudo %}
+{% if request.args.get('nova') %}
+<div class="flash ok so-tela">Venda #{{ v.id }} finalizada.{% if v.troco > 0 %} <strong>Troco: {{ v.troco|brl }}</strong>{% endif %}</div>
+{% endif %}
+<div class="acoes so-tela" style="justify-content:center;margin-bottom:1rem">
+  {% if v.passaporte %}<span class="tag cobre" style="align-self:center">PC com passaporte {{ v.passaporte }}</span>{% endif %}
+  <button class="btn" onclick="window.print()">Imprimir comprovante</button>
+  {% if area == 'vend' %}<a class="btn cobre" href="{{ url_for('vend_pdv') }}">Nova venda</a>{% endif %}
+</div>
+{% if v.canal == 'site' %}
+<div class="painel so-tela" style="max-width:560px;margin:0 auto 1rem">
+  <div class="topo" style="margin:0"><h2 style="margin:0">Pedido do site</h2><span class="tag cobre">{{ nome_status(v) }}</span></div>
+  {% include '_trilha_pedido.html' %}
+  <p class="mini" style="margin:.5rem 0">{% if v.entrega == 'entrega' %}<strong>Entregar em:</strong> {{ v.endereco }}{% else %}<strong>Retirada na loja</strong>{% endif %}</p>
+  {% if area == 'admin' %}
+  <form method="post" class="acoes">
+    <select name="status_pedido" style="width:auto" aria-label="Andamento do pedido">
+      {% for chave, nome in ETAPAS_PEDIDO[v.entrega or 'retirada'] %}<option value="{{ chave }}" {{ 'selected' if v.status_pedido == chave }}>{{ nome }}</option>{% endfor %}
+    </select>
+    <button class="btn">Atualizar andamento</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+<article class="cupom">
+  <header>
+    <h1>MouraoShop</h1>
+    <div class="mini">Peças e assistência técnica · CNPJ 00.000.000/0001-00</div>
+    <div style="margin-top:.5rem"><strong>Comprovante de venda #{{ v.id }}</strong></div>
+    <div class="mini">{{ v.data|data }} · {{ 'Compra pelo site' if v.canal == 'site' else 'Vendedor: ' ~ v.vendedor }}</div>
+    {% if v.cliente_nome or v.cliente_doc %}<div class="mini">Cliente: {{ v.cliente_nome }} {{ v.cliente_doc|cpf }}</div>{% endif %}
+  </header>
+  <table>
+    <tr><th>Item</th><th class="num">Qtd.</th><th class="num">Valor</th></tr>
+    {% for i in itens %}
+    <tr><td>{{ i.nome }} <span class="mini">{{ i.marca }}</span>
+        {% if i.serial %}<div class="mini">S/N <span class="serial">{{ i.serial }}</span></div>{% endif %}
+        <div class="mini">Garantia até {{ i.garantia_ate }} ({{ i.garantia_meses }} meses)</div></td>
+      <td class="num">{{ i.quantidade }}</td><td class="num">{{ (i.quantidade * i.preco_unit)|brl }}</td></tr>
+    {% endfor %}
+  </table>
+  <div style="margin-top:1rem">
+    <div class="linha-valor"><span>Subtotal</span><span>{{ v.subtotal|brl }}</span></div>
+    {% if v.desconto %}<div class="linha-valor"><span>Desconto</span><span>− {{ v.desconto|brl }}</span></div>{% endif %}
+    <div class="linha-valor destaque"><span>Total</span><span>{{ v.total|brl }}</span></div>
+    {% if v.frete %}<div class="linha-valor mini"><span>Frete</span><span>{{ v.frete|brl }}</span></div>{% endif %}
+    {% for p in pagamentos %}
+    <div class="linha-valor mini"><span>{{ FORMAS[p.forma] }}{% if p.forma == 'credito' and p.parcelas > 1 %} em {{ p.parcelas }}x{% endif %}{% if p.detalhe %} · {{ p.detalhe }}{% endif %}</span><span>{{ p.valor|brl }}</span></div>
+    {% endfor %}
+    {% if v.troco %}<div class="linha-valor mini"><span>Troco</span><span>{{ v.troco|brl }}</span></div>{% endif %}
+  </div>
+  {% if v.passaporte %}<div class="linha-valor mini" style="margin-top:.5rem"><span>Passaporte do PC</span><span class="serial">{{ v.passaporte }}</span></div>{% endif %}
+  <div class="rodape">Guarde este comprovante: a garantia é consultada pelo número de série.<br>Documento sem valor fiscal (projeto acadêmico).</div>
+</article>
+{% endblock %}

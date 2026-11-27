@@ -1,0 +1,21 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import card %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cabeca-secao" style="margin-bottom:1rem">
+  <div><h1>{{ titulo }}</h1><p class="mini" style="margin:.2rem 0 0">{{ produtos|length }} produto(s)</p></div>
+  {% if slug %}
+  <form class="ordenar"><label for="ordem" class="mini">Ordenar por</label>
+    <select id="ordem" name="ordem" onchange="this.form.submit()">
+      <option value="desconto" {{ 'selected' if ordem == 'desconto' }}>Maior desconto</option>
+      <option value="menor" {{ 'selected' if ordem == 'menor' }}>Menor preço</option>
+      <option value="maior" {{ 'selected' if ordem == 'maior' }}>Maior preço</option>
+    </select></form>
+  {% endif %}
+</div>
+{% if produtos %}
+<div class="grade-produtos">{% for p in produtos %}{{ card(p, request.full_path) }}{% endfor %}</div>
+{% else %}
+<div class="painel vazio">Nenhum produto encontrado{% if q %} para “{{ q }}”{% endif %}. Tente outro termo, como “SSD” ou “Ryzen”.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao %}
+{% block titulo %}Carrinho{% endblock %}
+{% block conteudo %}
+<h1>Carrinho</h1>
+{% if itens %}
+<div class="montador" style="margin-top:1rem">
+  <div class="painel">
+    {% for i in itens %}
+    <div class="item-carrinho">
+      <a href="{{ url_for('loja_produto', pid=i.id) }}" class="mini-foto">{{ ilustracao(i) }}</a>
+      <div><div class="card-marca">{{ i.marca }}</div><a href="{{ url_for('loja_produto', pid=i.id) }}"><strong>{{ i.nome }}</strong></a>
+        <div class="mini">{{ i.preco_venda|brl }} cada{% if i.preco_antigo %} · <s>{{ i.preco_antigo|brl }}</s>{% endif %}</div></div>
+      <form method="post" action="{{ url_for('loja_carrinho_atualizar', pid=i.id) }}" class="acoes">
+        <input type="number" name="qtd" value="{{ i.qtd }}" min="0" max="{{ i.estoque }}" style="width:70px" aria-label="Quantidade" onchange="this.form.submit()">
+        <button class="btn perigo peq" name="qtd" value="0">Remover</button>
+      </form>
+      <div class="num"><strong>{{ i.subtotal|brl }}</strong></div>
+    </div>
+    {% endfor %}
+  </div>
+  <aside class="painel pagar">
+    <div class="mini">Total</div>
+    <div class="total-grande">{{ total|brl }}</div>
+    <div class="mini">em até 12x de {{ (total/12)|brl }}</div>
+    {% if economia %}<div class="economia">Você economiza {{ economia|brl }}</div>{% endif %}
+    <a class="btn cobre" href="{{ url_for('loja_checkout') }}" style="width:100%;padding:.8rem;margin-top:1rem">Finalizar compra</a>
+    <p class="ajuda">Pague com PIX ou cartão em até 12x. Retire na loja ou receba em casa.</p>
+  </aside>
+</div>
+{% else %}
+<div class="painel vazio" style="margin-top:1rem">Seu carrinho está vazio. <a href="{{ url_for('loja_inicio') }}">Ver as ofertas do dia</a>.</div>
+{% endif %}
+{% endblock %}

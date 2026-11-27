@@ -1,0 +1,43 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao, card %}
+{% block titulo %}{{ p.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha-nav mini"><a href="{{ url_for('loja_inicio') }}">Início</a> › {% if slug %}<a href="{{ url_for('loja_categoria', slug=slug) }}">{{ nome_categoria }}</a> › {% endif %}{{ p.nome }}</nav>
+<div class="produto-detalhe">
+  <div class="produto-foto">{{ ilustracao(p) }}{% if p.desconto %}<span class="selo-desconto grande">−{{ p.desconto }}%</span>{% endif %}</div>
+  <div>
+    <div class="card-marca">{{ p.marca }}</div>
+    <h1 class="produto-nome">{{ p.nome }}</h1>
+    <p class="mini">Código {{ p.codigo }} · Garantia de {{ p.garantia_meses }} meses</p>
+    <div class="painel caixa-preco">
+      {% if p.preco_antigo %}<div class="preco-de">{{ p.preco_antigo|brl }}</div>{% endif %}
+      <div class="preco-por grande">{{ p.preco_venda|brl }}</div>
+      <div class="parcela">em até 12x de {{ (p.preco_venda/12)|brl }} sem juros</div>
+      {% if p.economia %}<div class="economia">Você economiza {{ p.economia|brl }}</div>{% endif %}
+      {% if p.estoque == 0 %}<div class="aviso-estoque esgotado">Esgotado</div>
+      {% elif p.estoque <= 3 %}<div class="aviso-estoque">Últimas {{ p.estoque }} unidades</div>
+      {% else %}<div class="mini" style="color:var(--ok);font-weight:600;margin-top:.5rem">Em estoque</div>{% endif %}
+      <form method="post" action="{{ url_for('loja_carrinho_adicionar', pid=p.id) }}" style="margin-top:1rem">
+        <button class="btn cobre" style="width:100%;padding:.8rem" {{ 'disabled' if p.estoque == 0 }}>Adicionar ao carrinho</button>
+      </form>
+      <p class="ajuda">Pague com PIX ou cartão em até 12x. Retire na loja ou receba em casa.</p>
+    </div>
+    <h2 style="margin-top:1.25rem">Especificações</h2>
+    <table class="tabela-specs">
+      <tr><th>Categoria</th><td>{{ p.categoria }}</td></tr>
+      <tr><th>Marca</th><td>{{ p.marca }}</td></tr>
+      {% if p.socket %}<tr><th>Soquete</th><td>{{ p.socket }}</td></tr>{% endif %}
+      {% if p.tipo_memoria %}<tr><th>Memória</th><td>{{ p.tipo_memoria }}</td></tr>{% endif %}
+      {% if p.consumo_w %}<tr><th>Consumo</th><td>{{ p.consumo_w }} W</td></tr>{% endif %}
+      {% if p.potencia_w %}<tr><th>Potência</th><td>{{ p.potencia_w }} W</td></tr>{% endif %}
+      <tr><th>Garantia</th><td>{{ p.garantia_meses }} meses{% if p.tem_serial %}, pelo número de série{% endif %}</td></tr>
+    </table>
+  </div>
+</div>
+{% if relacionados %}
+<section class="secao-loja">
+  <div class="cabeca-secao"><h2>Quem viu este também viu</h2></div>
+  <div class="grade-produtos">{% for r in relacionados %}{{ card(r, url_for('loja_produto', pid=p.id)) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

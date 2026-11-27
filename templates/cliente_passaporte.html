@@ -1,0 +1,68 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao %}
+{% block titulo %}Passaporte {{ v.passaporte }}{% endblock %}
+{% block conteudo %}
+<section class="passaporte-capa">
+  <div>
+    <span class="selo-banner">Passaporte do PC</span>
+    <h1>{{ resumo }}</h1>
+    <p>Montado e vendido pela MouraoShop em {{ v.data|data(false) }} · código <strong class="serial">{{ v.passaporte }}</strong></p>
+    <p class="mini" style="color:#b9d0c4">Este registro acompanha o PC. Quem comprar a máquina usada pode conferir aqui as peças originais, as garantias e cada conserto. Nenhum dado pessoal do dono é exibido.</p>
+  </div>
+  {% if qr %}<div class="qr-caixa">{{ qr|safe }}<span class="mini">Aponte a câmera</span></div>{% endif %}
+</section>
+
+<div class="acoes so-tela" style="margin:1rem 0">
+  <a class="btn" href="{{ url_for('cliente_passaporte_etiqueta', codigo=v.passaporte) }}" target="_blank">Imprimir etiqueta para o gabinete</a>
+  <button type="button" class="btn sec" id="copiar-link">Copiar link do passaporte</button>
+</div>
+
+<div class="grade g2">
+  <section class="painel">
+    <h2>Peças originais e garantias</h2>
+    {% for i in itens %}
+    <div class="peca-garantia">
+      <span class="mini-foto">{{ ilustracao(i) }}</span>
+      <div style="min-width:0">
+        <div class="card-marca">{{ i.categoria }}</div>
+        <strong>{{ i.marca }} {{ i.nome }}</strong>{% if i.quantidade > 1 %} <span class="mini">×{{ i.quantidade }}</span>{% endif %}
+        {% if i.serial %}<div class="mini">S/N <span class="serial">{{ i.serial }}</span></div>{% endif %}
+        <div class="barra-garantia" title="Garantia restante"><div style="width:{{ i.pct }}%" class="{{ 'fim' if i.valida and i.dias < 60 }}"></div></div>
+        <div class="mini">{% if i.valida %}Garantia até {{ i.garantia_ate }} · faltam <strong>{{ i.dias }} dias</strong>{% else %}Garantia encerrada em {{ i.garantia_ate }}{% endif %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  <div class="pilha">
+    <section class="painel">
+      <h2>Histórico de assistência</h2>
+      {% for o in ordens %}
+      <div class="evento">
+        <div class="evento-ponto {{ 'feito' if o.status == 'entregue' else 'atual' }}"></div>
+        <div>
+          <strong>{{ o.data_entrada|data(false) }} · {{ o.defeito }}</strong>
+          <div class="mini">OS #{{ o.id }} · <span class="tag {{ 'ok' if o.status in ['pronto','entregue'] else 'cobre' }}">{{ STATUS_OS[o.status] }}</span></div>
+          {% if o.observacoes %}<p class="mini" style="margin:.3rem 0 0">{{ o.observacoes }}</p>{% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="vazio">Nenhum conserto registrado. Este PC nunca precisou de assistência.</p>
+      {% endfor %}
+    </section>
+    <section class="painel">
+      <h2>O que este PC roda</h2>
+      <table>
+        {% for j, e in desempenho %}<tr><td>{{ j.nome }}</td><td class="num"><span class="tag {{ e.classe }}">{{ e.nivel }}</span> <span class="mini">{{ e.fps }}</span></td></tr>{% endfor %}
+      </table>
+      <p class="ajuda">Estimativa em Full HD com as peças originais.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('copiar-link').onclick = async (e) => {
+  try { await navigator.clipboard.writeText({{ url|tojson }}); e.target.textContent = 'Link copiado'; } catch (err) { prompt('Copie o link:', {{ url|tojson }}); }
+};
+</script>
+{% endblock %}

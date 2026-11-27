@@ -1,0 +1,6 @@
+{% set etapas_p = ETAPAS_PEDIDO[v.entrega or 'retirada'] %}
+{% set chaves_p = etapas_p|map('first')|list %}
+{% set idx_p = chaves_p.index(v.status_pedido) if v.status_pedido in chaves_p else 0 %}
+<ol class="trilha trilha-3 {{ classe or '' }}" aria-label="Andamento: {{ nome_status(v) }}">
+  {% for chave, nome in etapas_p %}<li class="{{ 'feito' if loop.index0 < idx_p else 'atual' if loop.index0 == idx_p }}">{{ nome }}</li>{% endfor %}
+</ol>

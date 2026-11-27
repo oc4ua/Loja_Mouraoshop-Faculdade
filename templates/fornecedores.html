@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block titulo %}Fornecedores{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Fornecedores</h1></div></div>
+<div class="grade g2">
+  <div class="painel tabela-rolagem">
+    <table>
+      <tr><th>Nome</th><th>CNPJ</th><th>Contato</th><th class="num">Entradas</th></tr>
+      {% for f in fornecedores %}<tr><td><strong>{{ f.nome }}</strong></td><td class="mini">{{ f.cnpj }}</td><td class="mini">{{ f.telefone }}<br>{{ f.email }}</td><td class="num">{{ f.n_entradas }}</td></tr>
+      {% else %}<tr><td colspan="4" class="vazio">Nenhum fornecedor cadastrado.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <form method="post" class="painel">
+    <h2>Cadastrar fornecedor</h2>
+    <div class="campo"><label for="nome">Razão social</label><input id="nome" name="nome" required></div>
+    <div class="linha-form">
+      <div class="campo"><label for="cnpj">CNPJ</label><input id="cnpj" name="cnpj"></div>
+      <div class="campo"><label for="tel">Telefone</label><input id="tel" name="telefone"></div>
+    </div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email"></div>
+    <button class="btn">Cadastrar fornecedor</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block titulo %}Vendas{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Vendas</h1><p>Vendas da loja física e do site. As 100 mais recentes.</p></div></div>
+<nav class="pilulas" aria-label="Filtrar por canal">
+  <a href="{{ link('vendas') }}" class="{{ 'ativo' if not canal }}">Todas ({{ contagem.values()|sum }})</a>
+  <a href="{{ link('vendas', canal='loja') }}" class="{{ 'ativo' if canal == 'loja' }}">Loja física ({{ contagem.get('loja', 0) }})</a>
+  <a href="{{ link('vendas', canal='site') }}" class="{{ 'ativo' if canal == 'site' }}">Site ({{ contagem.get('site', 0) }})</a>
+</nav>
+<div class="painel tabela-rolagem">
+  <table>
+    <tr><th>Nº</th><th>Data</th><th>Canal</th><th>Cliente</th><th>Vendedor</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th></th></tr>
+    {% for v in vendas %}
+    <tr><td>#{{ v.id }}</td><td>{{ v.data|data }}</td>
+      <td>{% if v.canal == 'site' %}<span class="tag cobre">Site</span><div class="mini">{{ nome_status(v) }}</div>{% else %}<span class="tag">Loja</span>{% endif %}</td>
+      <td>{{ v.cliente_nome or 'Consumidor' }}{% if v.cliente_doc %}<div class="mini">{{ v.cliente_doc|cpf }}</div>{% endif %}</td>
+      <td>{{ v.vendedor }}</td>
+      <td class="num">{{ v.itens }}</td>
+      <td class="mini">{% for f in (v.formas or '').split(', ') if f %}{{ FORMAS.get(f, f) }}{{ ', ' if not loop.last }}{% endfor %}</td>
+      <td class="num"><strong>{{ v.total|brl }}</strong></td>
+      <td><a class="btn sec peq" href="{{ link('comprovante', vid=v.id) }}">{{ 'Ver pedido' if v.canal == 'site' else 'Comprovante' }}</a></td></tr>
+    {% else %}<tr><td colspan="9" class="vazio">Nenhuma venda neste filtro.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

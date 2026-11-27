@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block titulo %}Pedidos do site{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Pedidos do site</h1><p>Carrinhos e PCs montados que os clientes enviaram. Entre em contato e converta em venda.</p></div></div>
+<div class="painel tabela-rolagem">
+  <table>
+    <tr><th>Nº</th><th>Recebido</th><th>Cliente</th><th>Validade</th><th>Situação</th><th class="num">Total</th><th></th></tr>
+    {% for o in orcamentos %}
+    {% set vencido = o.validade < hoje and o.status == 'aberto' %}
+    <tr><td>#{{ o.id }}</td><td>{{ o.data|data }}</td>
+      <td>{{ o.cliente_nome or '—' }}<div class="mini">{{ o.cliente_doc|cpf }}{% if o.telefone %} · {{ o.telefone }}{% endif %}</div></td>
+      <td>{{ o.validade|data(false) }}</td>
+      <td>{% if o.status == 'convertido' %}<span class="tag ok">Vendido</span>{% elif vencido %}<span class="tag erro">Vencido</span>{% else %}<span class="tag cobre">Aguardando</span>{% endif %}</td>
+      <td class="num"><strong>{{ o.total|brl }}</strong></td>
+      <td class="acoes"><a class="btn sec peq" href="{{ url_for('vend_orcamento_ver', oid=o.id) }}">Ver peças</a>
+        {% if o.status == 'aberto' and not vencido %}<a class="btn peq" href="{{ url_for('vend_pdv', orcamento=o.id) }}">Vender</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="vazio">Nenhum orçamento recebido. Eles chegam quando um cliente monta um PC no site.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

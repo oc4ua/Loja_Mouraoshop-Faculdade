@@ -1,0 +1,21 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<form method="post" class="painel cartao-login">
+  <h1 style="font-size:1.4rem">Entrar na sua conta</h1>
+  <p class="mini" style="margin:.25rem 0 1.25rem">Envie orçamentos, veja suas garantias e acompanhe seus equipamentos na assistência.</p>
+  <div class="campo"><label for="cpf">CPF</label><input id="cpf" name="cpf" inputmode="numeric" placeholder="000.000.000-00" required autofocus></div>
+  <div class="campo"><label for="senha">Senha</label><input id="senha" name="senha" type="password" required></div>
+  <button class="btn" style="width:100%">Entrar</button>
+  <p class="mini" style="margin-top:1rem">Ainda não tem conta? <a href="{{ url_for('cliente_cadastro', proximo=proximo) }}">Criar conta com seu CPF</a></p>
+  <p class="mini">Demonstração: CPF 529.982.247-25, senha cliente123
+    <button type="button" class="btn sec peq" id="demo" style="margin-top:.4rem">Entrar como demonstração</button></p>
+</form>
+<script>
+document.getElementById('demo').onclick = () => {
+  document.getElementById('cpf').value = '529.982.247-25';
+  document.getElementById('senha').value = 'cliente123';
+  document.getElementById('demo').closest('form').submit();
+};
+</script>
+{% endblock %}

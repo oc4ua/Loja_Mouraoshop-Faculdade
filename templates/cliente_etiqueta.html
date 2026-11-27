@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta {{ v.passaporte }} · MouraoShop</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  body { background: #fff; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  .etiqueta { width: 8.5cm; border: 2px solid var(--placa); border-radius: 10px; padding: .6cm; display: grid; grid-template-columns: 3cm 1fr; gap: .45cm; align-items: center; font-family: var(--fonte); }
+  .etiqueta svg { width: 3cm; height: 3cm; display: block; }
+  .etiqueta .nome { font-weight: 800; color: var(--placa); font-size: 1.05rem; }
+  .etiqueta .cod { font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 700; letter-spacing: .05em; margin: .2rem 0; }
+  .etiqueta p { margin: 0; font-size: .72rem; color: #444; line-height: 1.35; }
+  @media print { .so-tela { display: none; } @page { margin: 1cm; } }
+</style></head>
+<body>
+  <div>
+    <div class="etiqueta">
+      <div>{{ qr|safe if qr else '' }}</div>
+      <div>
+        <div class="nome">MouraoShop</div>
+        <div class="mini">Passaporte do PC</div>
+        <div class="cod">{{ v.passaporte }}</div>
+        <p>Escaneie para ver as peças originais, as garantias e o histórico de consertos deste PC.</p>
+      </div>
+    </div>
+    <p class="so-tela mini" style="text-align:center;margin-top:1rem"><button class="btn" onclick="window.print()">Imprimir</button></p>
+  </div>
+</body></html>

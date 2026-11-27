@@ -1,0 +1,11 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}Consultar passaporte{% endblock %}
+{% block conteudo %}
+<form class="painel cartao-login" style="max-width:480px">
+  <span class="selo-banner">Passaporte do PC</span>
+  <h1 style="font-size:1.4rem;margin-top:.6rem">Comprando um PC usado?</h1>
+  <p class="mini">Todo PC montado pela MouraoShop tem uma etiqueta com QR code e um código. Digite o código para ver as peças originais, as garantias que ainda valem e cada conserto feito.</p>
+  <label for="codigo">Código do passaporte</label>
+  <div class="acoes" style="flex-wrap:nowrap"><input id="codigo" name="codigo" value="{{ codigo }}" placeholder="MS-XXXXXX" required autofocus style="text-transform:uppercase"><button class="btn">Consultar</button></div>
+</form>
+{% endblock %}

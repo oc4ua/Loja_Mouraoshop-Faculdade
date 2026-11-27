@@ -1,0 +1,79 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}Minha conta{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Olá, {{ cliente.nome.split(' ')[0] }}</h1>
+  <p>Cliente desde {{ cliente.criado_em|data(false) }} · CPF {{ cliente.cpf|cpf }}</p></div></div>
+<div class="grade g3">
+  <div class="painel indicador"><div class="rotulo">Compras</div><div class="valor">{{ compras|length }}</div><div class="extra">{{ total_gasto|brl }} no total</div></div>
+  <div class="painel indicador"><div class="rotulo">Peças na garantia</div><div class="valor">{{ ativas|length }}</div><div class="extra">de {{ garantias|length }} item(ns) comprados</div></div>
+  <div class="painel indicador"><div class="rotulo">Na assistência</div><div class="valor">{{ ordens|selectattr('status', 'ne', 'entregue')|list|length }}</div><div class="extra">equipamento(s) em serviço</div></div>
+</div>
+
+{% if meus_pcs %}
+<section class="secao-cliente">
+  <h2>Meus PCs</h2>
+  <div class="grade g2">
+  {% for pc in meus_pcs %}
+  <a class="painel cartao-os cartao-pc" href="{{ url_for('cliente_passaporte', codigo=pc.v.passaporte) }}">
+    <div><div class="card-marca">Passaporte {{ pc.v.passaporte }}</div><strong>{{ pc.resumo }}</strong>
+      <div class="mini">Comprado em {{ pc.v.data|data(false) }}</div></div>
+    <span class="btn sec peq">Ver passaporte</span>
+  </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="secao-cliente">
+  <h2>Assistência técnica</h2>
+  {% for o in ordens %}
+  <a class="painel cartao-os" href="{{ url_for('cliente_os', oid=o.id) }}">
+    <div class="topo" style="margin:0"><div><strong>{{ o.equipamento }}</strong><div class="mini">OS #{{ o.id }} · entrada em {{ o.data_entrada|data(false) }} · atualizada {{ o.data_atualizacao|data }}</div></div>
+      <span class="tag {{ 'ok' if o.status == 'pronto' else 'cobre' }}">{{ STATUS_OS[o.status] }}</span></div>
+    {% include '_trilha.html' %}
+    {% if o.status == 'pronto' %}<div class="aviso-retirada">Pronto para retirada. Valor do serviço: {{ (o.mao_de_obra + o.pecas)|brl }}</div>{% endif %}
+  </a>
+  {% else %}<div class="painel vazio">Nenhum equipamento seu passou pela assistência.</div>{% endfor %}
+</section>
+
+<section class="secao-cliente">
+  <h2>Pedidos em andamento</h2>
+  {% for v in pedidos %}
+  <a class="painel cartao-os" href="{{ url_for('cliente_compra', vid=v.id) }}">
+    <div class="topo" style="margin:0"><div><strong>Pedido #{{ v.id }}</strong><div class="mini">{{ v.data|data }} · {{ 'Retirada na loja' if v.entrega == 'retirada' else 'Entrega em casa' }} · {{ v.total|brl }}</div></div>
+      <span class="tag {{ 'ok' if v.status_pedido == 'pronto' else 'cobre' }}">{{ nome_status(v) }}</span></div>
+    {% include '_trilha_pedido.html' %}
+    {% if v.status_pedido == 'pronto' %}<div class="aviso-retirada">Seu pedido está pronto. Retire na loja com um documento com foto.</div>{% endif %}
+  </a>
+  {% else %}<div class="painel vazio">Nenhum pedido em andamento. <a href="{{ url_for('loja_inicio') }}">Veja as ofertas</a> ou <a href="{{ url_for('cliente_montar') }}">monte seu PC</a>.</div>{% endfor %}
+</section>
+
+<section class="secao-cliente">
+  <h2>Garantias</h2>
+  <div class="painel tabela-rolagem">
+    <table>
+      <tr><th>Peça</th><th>Nº de série</th><th>Comprada em</th><th>Garantia até</th><th>Situação</th></tr>
+      {% for gi in garantias %}
+      <tr><td>{{ gi.nome }}<div class="mini">{{ gi.marca }} · {{ gi.categoria }}</div></td>
+        <td>{% if gi.serial %}<span class="serial">{{ gi.serial }}</span>{% else %}<span class="mini">—</span>{% endif %}</td>
+        <td>{{ gi.data|data(false) }}</td><td>{{ gi.garantia_ate }}</td>
+        <td>{% if gi.valida %}<span class="tag ok">Válida · {{ gi.dias }} dias</span>{% else %}<span class="tag erro">Expirada</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="vazio">Nenhuma peça comprada com este CPF.</td></tr>{% endfor %}
+    </table>
+  </div>
+</section>
+
+<section class="secao-cliente">
+  <h2>Minhas compras</h2>
+  <div class="painel tabela-rolagem">
+    <table>
+      <tr><th>Data</th><th>Produtos</th><th class="num">Total</th><th></th></tr>
+      {% for c in compras %}
+      <tr><td>{{ c.data|data(false) }}<div class="mini">Pedido #{{ c.id }} · {{ 'no site' if c.canal == 'site' else 'na loja' }}</div></td><td>{{ c.produtos|truncate(80) }}</td>
+        <td class="num"><strong>{{ c.total|brl }}</strong></td>
+        <td><a class="btn sec peq" href="{{ url_for('cliente_compra', vid=c.id) }}">Comprovante</a></td></tr>
+      {% else %}<tr><td colspan="4" class="vazio">Nenhuma compra com este CPF. Informe seu CPF no caixa da loja para que suas compras apareçam aqui.</td></tr>{% endfor %}
+    </table>
+  </div>
+</section>
+{% endblock %}

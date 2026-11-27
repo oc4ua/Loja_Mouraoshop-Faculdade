@@ -1,0 +1,17 @@
+Aviso: as fotos desta pasta são de terceiros (fabricantes e lojas), usadas apenas para fins
+acadêmicos. Elas não fazem parte da licença MIT do projeto. Veja o README.
+
+Fotos dos produtos
+==================
+
+Jeito 1 (um por um): na Administração, abra Produtos > Editar e envie o arquivo
+ou cole o link da imagem (botão direito na foto > "Copiar endereço da imagem").
+
+Jeito 2 (várias de uma vez): coloque as imagens nesta pasta com o CÓDIGO DE BARRAS do produto
+como nome do arquivo. Exemplo:
+    7891000000219.jpg   -> GeForce RTX 4060 8GB Windforce
+    7891000000011.png   -> Ryzen 5 5600
+
+Formatos aceitos: .jpg, .jpeg, .png, .webp
+Os códigos aparecem na lista de produtos da Administração.
+Produto sem foto continua aparecendo com a ilustração.

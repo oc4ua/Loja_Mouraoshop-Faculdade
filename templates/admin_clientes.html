@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block titulo %}Clientes{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Clientes cadastrados</h1><p>Clientes que criaram conta no site.</p></div></div>
+<div class="painel tabela-rolagem">
+  <table>
+    <tr><th>Cliente</th><th>CPF</th><th>Contato</th><th>Desde</th><th class="num">Compras</th><th class="num">Total gasto</th></tr>
+    {% for c in clientes %}
+    <tr><td><strong>{{ c.nome }}</strong></td><td>{{ c.cpf|cpf }}</td><td class="mini">{{ c.telefone }}<br>{{ c.email }}</td>
+      <td>{{ c.criado_em|data(false) }}</td><td class="num">{{ c.compras }}</td><td class="num">{{ c.gasto|brl }}</td></tr>
+    {% else %}<tr><td colspan="6" class="vazio">Nenhum cliente criou conta ainda.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

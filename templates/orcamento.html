@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block titulo %}Orçamento #{{ o.id }}{% endblock %}
+{% block conteudo %}
+<div class="acoes so-tela" style="justify-content:center;margin-bottom:1rem">
+  <button class="btn sec" onclick="window.print()">Imprimir</button>
+  {% if o.status == 'aberto' %}<a class="btn cobre" href="{{ url_for('vend_pdv', orcamento=o.id) }}">Converter em venda</a>{% endif %}
+</div>
+<article class="cupom">
+  <header>
+    <h1>MouraoShop</h1>
+    <div><strong>{{ 'Orçamento de PC' if o.consumo_estimado else 'Pedido do site' }} #{{ o.id }}</strong></div>
+    <div class="mini">Enviado pelo cliente no site em {{ o.data|data }} · válido até {{ o.validade|data(false) }}</div>
+    <div class="mini">Cliente: {{ o.cliente_nome }} · CPF {{ o.cliente_doc|cpf }}</div>
+  </header>
+  <table>
+    <tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Em estoque</th><th class="num">Valor</th></tr>
+    {% for i in itens %}
+    <tr><td>{{ i.marca }} {{ i.nome }}<div class="mini">{{ i.categoria }}{% if i.socket %} · {{ i.socket }}{% endif %}{% if i.tipo_memoria %} · {{ i.tipo_memoria }}{% endif %}</div></td>
+      <td class="num">{{ i.quantidade }}</td><td class="num"><span class="tag {{ 'ok' if i.estoque >= i.quantidade else 'erro' }}">{{ i.estoque }}</span></td>
+      <td class="num">{{ (i.preco_unit * i.quantidade)|brl }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="linha-valor destaque"><span>Total</span><span>{{ o.total|brl }}</span></div>
+  {% if o.consumo_estimado %}<div class="linha-valor mini"><span>Consumo estimado</span><span>{{ o.consumo_estimado }} W</span></div>{% endif %}
+</article>
+{% endblock %}

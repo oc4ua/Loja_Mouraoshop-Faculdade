@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block titulo %}Ordens de serviço{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Ordens de serviço</h1><p>Equipamentos na assistência técnica.</p></div>
+  {% if area == 'vend' %}<a class="btn" href="{{ url_for('vend_os_nova') }}">Abrir ordem de serviço</a>{% endif %}</div>
+<nav class="pilulas" aria-label="Filtrar por situação">
+  <a href="{{ link('os_lista') }}" class="{{ 'ativo' if not filtro }}">Todas</a>
+  {% for chave, nome in STATUS_OS.items() %}
+  <a href="{{ link('os_lista', status=chave) }}" class="{{ 'ativo' if filtro == chave }}">{{ nome }} ({{ contagem.get(chave, 0) }})</a>
+  {% endfor %}
+</nav>
+<div class="painel tabela-rolagem">
+  <table>
+    <tr><th>OS</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Situação</th><th>Atualizada</th><th class="num">Valor</th></tr>
+    {% for o in ordens %}
+    {% set cor = {'recebido':'', 'em_analise':'aviso', 'aguardando_peca':'erro', 'pronto':'ok', 'entregue':'cobre'}[o.status] %}
+    <tr><td><a href="{{ link('os_ver', oid=o.id) }}"><strong>#{{ o.id }}</strong></a></td>
+      <td>{{ o.cliente_nome }}<div class="mini">{{ o.cliente_telefone }}{% if o.cliente_doc %} · {{ o.cliente_doc|cpf }}{% endif %}</div></td>
+      <td>{{ o.equipamento }}<div class="mini">{{ o.defeito|truncate(60) }}</div></td>
+      <td>{{ o.tecnico or '—' }}</td>
+      <td><span class="tag {{ cor }}">{{ STATUS_OS[o.status] }}</span></td>
+      <td class="mini">{{ o.data_atualizacao|data }}</td>
+      <td class="num">{{ (o.mao_de_obra + o.pecas)|brl }}</td></tr>
+    {% else %}<tr><td colspan="7" class="vazio">Nenhuma ordem de serviço nesta situação.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

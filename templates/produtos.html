@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block titulo %}Produtos{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Produtos</h1><p>{{ produtos|length }} produto(s) encontrados.</p></div>
+  <a class="btn" href="{{ url_for('admin_produto_form') }}">Cadastrar produto</a></div>
+<div class="filtros">
+  <form>
+    <input name="q" value="{{ q }}" placeholder="Nome, marca ou código" aria-label="Buscar">
+    <select name="categoria" aria-label="Categoria"><option value="">Todas as categorias</option>
+      {% for c in categorias %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
+    <label class="check"><input type="checkbox" name="baixo" value="1" {{ 'checked' if baixo }}> Só estoque baixo</label>
+    <button class="btn sec">Filtrar</button>
+  </form>
+</div>
+<div class="painel tabela-rolagem">
+  <table>
+    <tr><th>Produto</th><th>Categoria</th><th>Especificação</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Margem</th><th class="num">Estoque</th><th></th></tr>
+    {% for p in produtos %}
+    {% set margem = ((p.preco_venda - p.preco_custo) / p.preco_venda * 100) if p.preco_venda else 0 %}
+    <tr>
+      <td><div style="display:flex;gap:.6rem;align-items:center">{% if p.foto_url %}<img src="{{ p.foto_url }}" alt="" class="miniatura">{% else %}<span class="miniatura vazia" title="Sem foto">sem foto</span>{% endif %}<div><a href="{{ url_for('admin_produto_ver', pid=p.id) }}"><strong>{{ p.nome }}</strong></a><div class="mini">{{ p.marca }} · {{ p.codigo }}</div></div></div></td>
+      <td>{{ p.categoria }}{% if p.tem_serial %}<div><span class="tag">serial</span></div>{% endif %}</td>
+      <td class="mini">{{ p.socket or '' }} {{ p.tipo_memoria or '' }}{% if p.consumo_w %} {{ p.consumo_w }} W{% endif %}{% if p.potencia_w %} {{ p.potencia_w }} W{% endif %}</td>
+      <td class="num">{{ p.preco_custo|brl }}</td><td class="num">{{ p.preco_venda|brl }}{% if p.preco_antigo %}<div class="mini"><s>{{ p.preco_antigo|brl }}</s> <span class="tag cobre">oferta</span></div>{% endif %}</td>
+      <td class="num">{{ margem|round(1) }}%</td>
+      <td class="num"><span class="tag {{ 'erro' if p.estoque == 0 else 'aviso' if p.estoque <= p.estoque_minimo else 'ok' }}">{{ p.estoque }}</span></td>
+      <td><a class="btn sec peq" href="{{ url_for('admin_produto_form', pid=p.id) }}">Editar</a></td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="vazio">Nenhum produto com esses filtros.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

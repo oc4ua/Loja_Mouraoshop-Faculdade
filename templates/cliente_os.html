@@ -1,0 +1,28 @@
+{% extends 'base_cliente.html' %}
+{% block titulo %}OS #{{ o.id }}{% endblock %}
+{% block conteudo %}
+<p><a href="{{ url_for('cliente_conta') }}">Voltar para minha conta</a></p>
+<div class="painel">
+  <div class="topo" style="margin:0"><div><h1>{{ o.equipamento }}</h1><p>Ordem de serviço #{{ o.id }} · entrada em {{ o.data_entrada|data }}</p></div>
+    <span class="tag {{ 'ok' if o.status == 'pronto' else 'cobre' }}" style="font-size:.95rem">{{ STATUS_OS[o.status] }}</span></div>
+  {% with classe='grande' %}{% include '_trilha.html' %}{% endwith %}
+  <p class="mini" style="text-align:center">Última atualização em {{ o.data_atualizacao|data }}</p>
+  {% if o.status == 'pronto' %}<div class="aviso-retirada">Seu equipamento está pronto. Retire na loja com um documento com foto.</div>
+  {% elif o.status == 'aguardando_peca' %}<div class="flash aviso" style="margin:1rem 0 0">Estamos aguardando a chegada de uma peça. Avisaremos quando o serviço continuar.</div>{% endif %}
+</div>
+<div class="grade g2" style="margin-top:1rem">
+  <div class="painel">
+    <h2>O que você relatou</h2>
+    <p style="margin-top:0">{{ o.defeito }}</p>
+    <h2 style="margin-top:1rem">Diagnóstico do técnico</h2>
+    <p style="margin:0">{{ o.observacoes or 'O técnico ainda não registrou o diagnóstico.' }}</p>
+  </div>
+  <div class="painel">
+    <h2>Valor do serviço</h2>
+    {% for p in pecas %}<div class="linha-valor"><span>{{ p.marca }} {{ p.nome }}{% if p.quantidade > 1 %} × {{ p.quantidade }}{% endif %}</span><span>{{ (p.quantidade*p.preco_unit)|brl }}</span></div>{% endfor %}
+    <div class="linha-valor"><span>Mão de obra</span><span>{{ o.mao_de_obra|brl if o.mao_de_obra else 'a definir' }}</span></div>
+    <div class="linha-valor destaque"><span>Total</span><span>{{ (total_pecas + o.mao_de_obra)|brl }}</span></div>
+    <p class="mini">O valor pode mudar até o serviço ser concluído.</p>
+  </div>
+</div>
+{% endblock %}

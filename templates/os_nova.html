@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block titulo %}Abrir ordem de serviço{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Abrir ordem de serviço</h1><p>Registre o equipamento que o cliente deixou na loja.</p></div></div>
+<form method="post" class="painel" style="max-width:760px">
+  <div class="linha-form">
+    <div class="campo"><label for="cd">CPF do cliente</label><input id="cd" name="cliente_doc" inputmode="numeric" placeholder="000.000.000-00" autofocus>
+      <div class="ajuda" id="cd-ajuda">Com o CPF, aparecem as compras do cliente e ele acompanha o conserto pelo site.</div></div>
+    <div class="campo"><label for="cn">Cliente</label><input id="cn" name="cliente_nome" required></div>
+    <div class="campo"><label for="ct">Telefone</label><input id="ct" name="cliente_telefone" placeholder="(11) 90000-0000"></div>
+  </div>
+
+  <div class="campo" id="compras-box" hidden>
+    <label>Produtos comprados por este cliente <span class="mini">(clique para escolher)</span></label>
+    <div class="lista-compras" id="compras" role="listbox" aria-label="Produtos comprados"></div>
+  </div>
+
+  <input type="hidden" name="venda_id" id="venda_id">
+  <div class="campo"><label for="eq">Equipamento</label><input id="eq" name="equipamento" required placeholder="Escolha acima ou digite. Ex.: Notebook Acer Aspire 5">
+    <div class="ajuda" id="eq-garantia"></div></div>
+  <div class="campo"><label for="df">Defeito relatado pelo cliente</label><textarea id="df" name="defeito" required></textarea></div>
+  <div class="campo"><label for="tc">Técnico responsável</label><select id="tc" name="tecnico_id">
+    {% for t in tecnicos %}<option value="{{ t.id }}" {{ 'selected' if t.perfil == 'tecnico' }}>{{ t.nome }}</option>{% endfor %}</select></div>
+  <div class="acoes"><button class="btn">Abrir ordem de serviço</button><a class="btn sec" href="{{ url_for('vend_os_lista') }}">Cancelar</a></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const $ = (id) => document.getElementById(id);
+let ultimoCpf = '';
+
+async function buscarCliente() {
+  const cpf = $('cd').value.replace(/\D/g, '');
+  if (cpf.length !== 11 || cpf === ultimoCpf) return;
+  ultimoCpf = cpf;
+  const r = await (await fetch('/vendedor/api/clientes?cpf=' + cpf)).json();
+  if (r.cliente) {
+    $('cn').value = r.cliente.nome;
+    if (r.cliente.telefone) $('ct').value = r.cliente.telefone;
+  } else if (r.nome_compras && !$('cn').value) {
+    $('cn').value = r.nome_compras;
+  }
+  $('cd-ajuda').textContent = r.cliente ? 'Cliente com conta no site: dados preenchidos.'
+    : r.compras.length ? 'Cliente sem conta no site, mas com compras na loja.'
+    : 'Nenhuma compra com este CPF. Digite o equipamento abaixo.';
+
+  const box = $('compras');
+  box.innerHTML = '';
+  r.pcs.forEach((pc) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'item-compra item-pc'; b.setAttribute('role', 'option');
+    b.innerHTML = `<span class="item-compra-foto"><strong>PC</strong></span>
+      <span class="item-compra-info"><strong>PC montado: ${pc.resumo}</strong><span class="mini">Passaporte ${pc.passaporte} · comprado em ${pc.data}</span></span>
+      <span class="tag cobre">PC completo</span>`;
+    b.onclick = () => {
+      box.querySelectorAll('.item-compra').forEach((x) => x.classList.remove('escolhido'));
+      b.classList.add('escolhido');
+      $('eq').value = `PC MouraoShop: ${pc.resumo} (passaporte ${pc.passaporte})`;
+      $('venda_id').value = pc.venda_id;
+      $('eq-garantia').innerHTML = 'O conserto vai aparecer no <strong>Passaporte do PC</strong>.';
+      $('df').focus();
+    };
+    box.appendChild(b);
+  });
+  r.compras.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'item-compra';
+    b.setAttribute('role', 'option');
+    b.innerHTML = `
+      <span class="item-compra-foto">${c.foto ? `<img src="${c.foto}" alt="">` : ''}</span>
+      <span class="item-compra-info"><strong>${c.marca} ${c.nome}</strong>
+        <span class="mini">${c.categoria} · comprado em ${c.data}${c.serial ? ' · S/N ' + c.serial : ''}</span></span>
+      <span class="tag ${c.valida ? 'ok' : 'erro'}">${c.valida ? 'Na garantia' : 'Fora da garantia'}</span>`;
+    b.onclick = () => {
+      $('venda_id').value = '';
+      box.querySelectorAll('.item-compra').forEach((x) => { x.classList.remove('escolhido'); x.setAttribute('aria-selected', 'false'); });
+      b.classList.add('escolhido'); b.setAttribute('aria-selected', 'true');
+      $('eq').value = `${c.marca} ${c.nome}${c.serial ? ' (S/N ' + c.serial + ')' : ''}`;
+      $('eq-garantia').innerHTML = c.valida
+        ? `<span class="tag ok">Na garantia até ${c.garantia_ate}</span> Venda #${c.venda_id}.`
+        : `<span class="tag erro">Garantia vencida em ${c.garantia_ate}</span> O serviço será cobrado.`;
+      $('df').focus();
+    };
+    box.appendChild(b);
+  });
+  $('compras-box').hidden = r.compras.length + r.pcs.length === 0;
+}
+
+$('cd').addEventListener('blur', buscarCliente);
+$('cd').addEventListener('input', () => { if ($('cd').value.replace(/\D/g, '').length === 11) buscarCliente(); });
+$('eq').addEventListener('input', () => {
+  $('eq-garantia').textContent = ''; $('venda_id').value = '';
+  document.querySelectorAll('.item-compra').forEach((x) => x.classList.remove('escolhido'));
+});
+</script>
+{% endblock %}

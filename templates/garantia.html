@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block titulo %}Consultar garantia{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Consultar garantia</h1><p>Digite ou leia o número de série da peça.</p></div></div>
+<form class="painel" style="max-width:640px">
+  <label for="serial">Número de série</label>
+  <div class="acoes"><input id="serial" name="serial" value="{{ serial }}" class="busca-pdv" style="flex:1" autofocus required><button class="btn">Consultar</button></div>
+  {% if exemplos %}<p class="ajuda">Para testar, use um serial vendido: {% for e in exemplos %}<a href="?serial={{ e.serial }}">{{ e.serial }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+</form>
+{% if serial %}
+<div style="max-width:640px;margin-top:1rem">
+  {% if not info %}
+    <div class="painel resultado-garantia expirada"><h2>Serial não encontrado</h2><p>Nenhuma peça com o serial <span class="serial">{{ serial }}</span> passou pela loja. Confira se foi digitado corretamente.</p></div>
+  {% elif not info.venda %}
+    <div class="painel resultado-garantia estoque"><h2>{{ info.s.marca }} {{ info.s.nome }}</h2>
+      <p>{% if info.s.status == 'usado_os' %}Esta peça foi usada na <a href="{{ url_for('vend_os_ver', oid=info.s.os_id) }}">OS #{{ info.s.os_id }}</a>.{% else %}Esta unidade está em estoque e ainda não foi vendida.{% endif %}</p></div>
+  {% else %}
+    <div class="painel resultado-garantia {{ '' if info.valida else 'expirada' }}">
+      <div class="topo" style="margin-bottom:.5rem"><h2 style="margin:0">{{ info.s.marca }} {{ info.s.nome }}</h2>
+        {% if info.valida %}<span class="tag ok">Em garantia</span>{% else %}<span class="tag erro">Garantia expirada</span>{% endif %}</div>
+      <div class="linha-valor"><span>Serial</span><span class="serial">{{ info.s.serial }}</span></div>
+      <div class="linha-valor"><span>Vendido em</span><span>{{ info.venda.data|data(false) }} (venda #{{ info.venda.id }})</span></div>
+      <div class="linha-valor"><span>Cliente</span><span>{{ info.venda.cliente_nome or 'Consumidor não identificado' }} {{ info.venda.cliente_doc|cpf }}</span></div>
+      <div class="linha-valor"><span>Garantia</span><span>{{ info.s.garantia_meses }} meses, até {{ info.ate }}</span></div>
+      {% if info.valida %}<div class="linha-valor destaque"><span>Restam</span><span>{{ info.dias }} dias</span></div>{% endif %}
+      <div class="acoes" style="margin-top:1rem">
+        {% if usuario.perfil != 'tecnico' %}<a class="btn sec peq" href="{{ url_for('vend_comprovante', vid=info.venda.id) }}">Ver comprovante</a>{% endif %}
+        <a class="btn peq" href="{{ url_for('vend_os_nova') }}">Abrir ordem de serviço</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}MouraoShop{% endblock %} · MouraoShop</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="loja">
+{% set ep = request.endpoint or '' %}
+<header class="barra-cliente">
+  <div class="dentro">
+    <a href="{{ url_for('loja_inicio') }}" class="logo-loja"><div class="marca">MouraoShop<small>Peças e assistência técnica</small></div></a>
+    <form class="busca-loja" action="{{ url_for('loja_busca') }}" role="search">
+      <input name="q" value="{{ q or '' }}" placeholder="Busque processador, placa de vídeo, SSD…" aria-label="Buscar produtos">
+      <button class="btn cobre">Buscar</button>
+    </form>
+    <nav class="menu-cliente">
+      <a href="{{ url_for('cliente_monte_pra_mim') }}" class="{{ 'ativo' if ep == 'cliente_monte_pra_mim' }}">Monte pra mim</a>
+      <a href="{{ url_for('cliente_montar') }}" class="{{ 'ativo' if ep == 'cliente_montar' }}">Montar seu PC</a>
+      {% if cliente %}
+        <a href="{{ url_for('cliente_conta') }}" class="{{ 'ativo' if ep in ['cliente_conta','cliente_compra','cliente_os'] }}">Olá, {{ cliente.nome.split(' ')[0] }}</a>
+      {% else %}
+        <a href="{{ url_for('cliente_entrar') }}" class="{{ 'ativo' if ep in ['cliente_entrar','cliente_cadastro'] }}">Entrar</a>
+      {% endif %}
+      <a href="{{ url_for('loja_carrinho') }}" class="carrinho-link {{ 'ativo' if ep == 'loja_carrinho' }}">Carrinho{% if itens_carrinho %} <span class="contador">{{ itens_carrinho }}</span>{% endif %}</a>
+    </nav>
+  </div>
+  <nav class="faixa-categorias" aria-label="Categorias">
+    <div class="dentro">
+      <a href="{{ url_for('loja_inicio') }}" class="{{ 'ativo' if ep == 'loja_inicio' }}">Início</a>
+      {% for slug_m, nome_m in menu_categorias %}<a href="{{ url_for('loja_categoria', slug=slug_m) }}" class="{{ 'ativo' if ep == 'loja_categoria' and slug == slug_m }}">{{ nome_m }}</a>{% endfor %}
+      <a href="{{ url_for('cliente_passaporte_busca') }}" class="{{ 'ativo' if ep.startswith('cliente_passaporte') }}" style="margin-left:auto">Passaporte do PC</a>
+      {% if cliente %}<a href="{{ url_for('cliente_sair') }}" class="sair" style="margin-left:0">Sair</a>{% endif %}
+    </div>
+  </nav>
+</header>
+<main class="pagina-cliente">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer class="rodape-loja"><div class="dentro">MouraoShop · Peças, montagem e assistência técnica · PIX ou cartão em até 12x · Retire na loja ou receba em casa</div></footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

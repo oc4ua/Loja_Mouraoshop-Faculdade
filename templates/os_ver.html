@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block titulo %}OS #{{ o.id }}{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Ordem de serviço #{{ o.id }}</h1><p>Entrada em {{ o.data_entrada|data }} · técnico {{ o.tecnico or 'não definido' }}</p></div>
+  <span class="tag cobre" style="font-size:.95rem">{{ STATUS_OS[o.status] }}</span></div>
+<div class="grade g2">
+  <div class="pilha">
+    <div class="painel">
+      <h2>Equipamento</h2>
+      <div class="linha-valor"><span>Cliente</span><span>{{ o.cliente_nome }}</span></div>
+      <div class="linha-valor"><span>Telefone</span><span>{{ o.cliente_telefone or '—' }}</span></div>
+      <div class="linha-valor"><span>CPF</span><span>{{ o.cliente_doc|cpf or 'não informado' }}{% if o.cliente_doc %} <span class="mini">(cliente acompanha pelo site)</span>{% endif %}</span></div>
+      <div class="linha-valor"><span>Equipamento</span><span>{{ o.equipamento }}</span></div>
+      <h3 style="margin-top:.75rem">Defeito relatado</h3>
+      <p style="margin:0">{{ o.defeito }}</p>
+    </div>
+    <form method="post" class="painel">
+      <h2>Andamento</h2>
+      <input type="hidden" name="acao" value="atualizar">
+      <div class="linha-form">
+        <div class="campo"><label for="st">Situação</label><select id="st" name="status">
+          {% for chave, nome in STATUS_OS.items() %}<option value="{{ chave }}" {{ 'selected' if o.status == chave }}>{{ nome }}</option>{% endfor %}</select></div>
+        <div class="campo"><label for="mo">Mão de obra (R$)</label><input id="mo" name="mao_de_obra" type="number" step="0.01" min="0" value="{{ o.mao_de_obra }}"></div>
+      </div>
+      <div class="campo"><label for="ob">Diagnóstico e observações</label><textarea id="ob" name="observacoes">{{ o.observacoes or '' }}</textarea></div>
+      <button class="btn">Salvar andamento</button>
+    </form>
+  </div>
+  <div class="pilha">
+    <div class="painel">
+      <h2>Peças usadas</h2>
+      <table>
+        <tr><th>Peça</th><th class="num">Qtd.</th><th class="num">Valor</th></tr>
+        {% for p in pecas %}<tr><td>{{ p.marca }} {{ p.nome }}{% if p.serial %}<div class="mini">S/N <span class="serial">{{ p.serial }}</span></div>{% endif %}</td><td class="num">{{ p.quantidade }}</td><td class="num">{{ (p.quantidade*p.preco_unit)|brl }}</td></tr>
+        {% else %}<tr><td colspan="3" class="vazio">Nenhuma peça usada.</td></tr>{% endfor %}
+      </table>
+      <form method="post" style="margin-top:1rem;border-top:1px solid var(--linha);padding-top:1rem">
+        <input type="hidden" name="acao" value="peca">
+        <div class="campo"><label for="pp">Adicionar peça do estoque</label><select id="pp" name="produto_id" required><option value="">Escolha…</option>
+          {% for p in produtos %}<option value="{{ p.id }}">{{ p.marca }} {{ p.nome }} ({{ p.estoque }} em estoque)</option>{% endfor %}</select></div>
+        <div class="linha-form">
+          <div class="campo" id="box-qtd"><label for="pq">Quantidade</label><input id="pq" name="quantidade" type="number" min="1" value="1"></div>
+          <div class="campo" id="box-serial" hidden><label for="ps">Número de série</label><select id="ps" name="serial"></select></div>
+        </div>
+        <button class="btn sec">Adicionar e baixar do estoque</button>
+      </form>
+    </div>
+    <div class="painel">
+      <h2>Valor do serviço</h2>
+      <div class="linha-valor"><span>Peças</span><span>{{ total_pecas|brl }}</span></div>
+      <div class="linha-valor"><span>Mão de obra</span><span>{{ o.mao_de_obra|brl }}</span></div>
+      <div class="linha-valor destaque"><span>Total</span><span>{{ (total_pecas + o.mao_de_obra)|brl }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const PRODUTOS = {{ produtos|tojson }};
+const sel = document.getElementById('pp');
+sel.onchange = () => {
+  const p = PRODUTOS.find((x) => x.id == sel.value);
+  const serial = p && p.tem_serial;
+  document.getElementById('box-serial').hidden = !serial;
+  document.getElementById('box-qtd').hidden = serial;
+  document.getElementById('ps').innerHTML = serial ? p.seriais.map((s) => `<option>${s}</option>`).join('') : '';
+};
+</script>
+{% endblock %}

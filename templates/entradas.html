@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block titulo %}Entrada de mercadoria{% endblock %}
+{% block conteudo %}
+<div class="topo"><div><h1>Entrada de mercadoria</h1><p>Registre o que chegou do fornecedor. O estoque é atualizado na hora.</p></div></div>
+<div class="grade g2">
+  <form method="post" class="painel">
+    <h2>Nova entrada</h2>
+    <div class="campo"><label for="produto">Produto</label>
+      <select id="produto" name="produto_id" required><option value="">Escolha…</option>
+        {% for p in produtos %}<option value="{{ p.id }}" data-serial="{{ p.tem_serial }}" data-custo="{{ p.preco_custo }}">{{ p.marca }} {{ p.nome }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="forn">Fornecedor</label>
+      <select id="forn" name="fornecedor_id"><option value="">—</option>{% for f in fornecedores %}<option value="{{ f.id }}">{{ f.nome }}</option>{% endfor %}</select></div>
+    <div class="linha-form">
+      <div class="campo" id="box-qtd"><label for="qtd">Quantidade</label><input id="qtd" name="quantidade" type="number" min="1" value="1"></div>
+      <div class="campo"><label for="custo">Custo unitário (R$)</label><input id="custo" name="custo_unit" type="number" step="0.01" min="0"></div>
+    </div>
+    <div class="campo" id="box-seriais" hidden><label for="seriais">Números de série (um por linha)</label>
+      <textarea id="seriais" name="seriais" placeholder="Leia cada serial com o leitor ou digite"></textarea>
+      <div class="ajuda" id="conta-seriais">0 serial(is): a quantidade é a contagem de seriais.</div></div>
+    <button class="btn">Registrar entrada</button>
+  </form>
+  <div class="painel">
+    <h2>Últimas entradas</h2>
+    <div class="tabela-rolagem"><table>
+      <tr><th>Data</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Custo un.</th></tr>
+      {% for e in entradas %}<tr><td class="mini">{{ e.data|data }}</td><td>{{ e.produto }}<div class="mini">{{ e.fornecedor or '' }}</div></td><td class="num">{{ e.quantidade }}</td><td class="num">{{ e.custo_unit|brl }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const sel = document.getElementById('produto'), ta = document.getElementById('seriais');
+sel.onchange = () => {
+  const o = sel.selectedOptions[0];
+  const serial = o && o.dataset.serial === '1';
+  document.getElementById('box-seriais').hidden = !serial;
+  document.getElementById('box-qtd').hidden = serial;
+  if (o && o.dataset.custo) document.getElementById('custo').value = o.dataset.custo;
+};
+ta.oninput = () => {
+  const n = ta.value.split('\n').filter((s) => s.trim()).length;
+  document.getElementById('conta-seriais').textContent = `${n} serial(is): a quantidade é a contagem de seriais.`;
+};
+</script>
+{% endblock %}

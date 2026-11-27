@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <div><h1>Painel da loja</h1><p>Resumo de hoje e dos últimos 7 dias.</p></div>
+  <div class="acoes"><a class="btn sec" href="{{ url_for('admin_clientes') }}">{{ clientes }} cliente{{ 's' if clientes != 1 }} com conta</a></div>
+</div>
+<div class="grade g4">
+  <div class="painel indicador"><div class="rotulo">Faturamento hoje</div><div class="valor">{{ fat_hoje|brl }}</div><div class="extra">{{ vendas_hoje }} venda(s) · ticket médio {{ ticket|brl }}</div></div>
+  <a class="painel indicador" href="{{ url_for('admin_vendas', canal='site') }}" style="text-decoration:none;color:inherit"><div class="rotulo">Vendas no site hoje</div><div class="valor">{{ site_hoje[1]|brl }}</div><div class="extra">{{ site_hoje[0] }} pedido(s) · {{ a_separar }} para separar</div></a>
+  <div class="painel indicador"><div class="rotulo">Últimos 7 dias</div><div class="valor">{{ fat_semana|brl }}</div><div class="extra">faturamento total</div></div>
+  <div class="painel indicador"><div class="rotulo">Ordens de serviço abertas</div><div class="valor">{{ os_abertas }}</div><div class="extra">{{ os_prontas }} pronta(s) para entrega</div></div>
+</div>
+{% if pedidos_site %}
+<div class="painel" style="margin-top:1rem">
+  <div class="topo" style="margin-bottom:.5rem"><h2 style="margin:0">Pedidos do site em andamento ({{ pedidos_site|length }})</h2>
+    <a class="btn sec peq" href="{{ url_for('admin_vendas', canal='site') }}">Ver todos</a></div>
+  <div class="tabela-rolagem"><table>
+    <tr><th>Pedido</th><th>Cliente</th><th>Recebimento</th><th>Andamento</th><th class="num">Total</th><th></th></tr>
+    {% for v in pedidos_site %}
+    <tr><td>#{{ v.id }}<div class="mini">{{ v.data|data }}</div></td><td>{{ v.cliente_nome }}</td>
+      <td>{{ 'Retirada na loja' if v.entrega == 'retirada' else 'Entrega' }}</td>
+      <td><span class="tag {{ 'aviso' if v.status_pedido == 'separando' else 'ok' }}">{{ nome_status(v) }}</span></td>
+      <td class="num">{{ v.total|brl }}</td>
+      <td><a class="btn sec peq" href="{{ url_for('admin_comprovante', vid=v.id) }}">Atualizar</a></td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+<div class="grade g2" style="margin-top:1rem">
+  <div class="painel">
+    <h2>Faturamento por dia</h2>
+    <div class="barras">
+      {% for d in dias %}
+      <div class="barra {{ 'hoje' if d.hoje }}">
+        <div class="coluna" style="height:{{ d.pct }}%" title="{{ d.valor|brl }}"><span>{{ (d.valor/1000)|round(1) }}k</span></div>
+        <div class="dia">{{ d.rotulo }}<br>{{ d.dia }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="painel">
+    <h2>Mais vendidos na semana</h2>
+    {% if mais_vendidos %}
+    <table>
+      <tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Total</th></tr>
+      {% for m in mais_vendidos %}
+      <tr><td>{{ m.nome }}<div class="mini">{{ m.marca }}</div></td><td class="num">{{ m.qtd }}</td><td class="num">{{ m.total|brl }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="vazio">Nenhuma venda nos últimos 7 dias.</p>{% endif %}
+  </div>
+</div>
+<div class="painel" style="margin-top:1rem">
+  <div class="topo" style="margin-bottom:.5rem"><h2 style="margin:0">Estoque baixo ({{ estoque_baixo|length }})</h2>
+    <a class="btn sec peq" href="{{ url_for('admin_entradas') }}">Registrar entrada</a></div>
+  {% if estoque_baixo %}
+  <div class="tabela-rolagem"><table>
+    <tr><th>Produto</th><th>Categoria</th><th class="num">Em estoque</th><th class="num">Mínimo</th></tr>
+    {% for p in estoque_baixo %}
+    <tr><td><a href="{{ url_for('admin_produto_ver', pid=p.id) }}">{{ p.nome }}</a> <span class="mini">{{ p.marca }}</span></td><td>{{ p.categoria }}</td>
+      <td class="num"><span class="tag {{ 'erro' if p.estoque == 0 else 'aviso' }}">{{ p.estoque }}</span></td><td class="num">{{ p.estoque_minimo }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="vazio">Todos os produtos estão acima do estoque mínimo.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao %}
+{% block titulo %}Monte pra mim{% endblock %}
+{% block conteudo %}
+<section class="mpm-topo">
+  <div>
+    <span class="selo-banner">Exclusivo MouraoShop</span>
+    <h1>Monte pra mim</h1>
+    <p>Diga quanto quer gastar e para que vai usar. A gente testa todas as combinações compatíveis do estoque e escolhe a melhor para você, explicando cada peça.</p>
+  </div>
+</section>
+
+<form class="painel mpm-form" method="get" action="{{ url_for('cliente_monte_pra_mim') }}">
+  <div class="mpm-linha">
+    <div class="campo" style="margin:0">
+      <label for="orcamento">Quanto você quer gastar?</label>
+      <div class="campo-dinheiro"><span>R$</span><input id="orcamento" name="orcamento" type="number" min="500" step="50" required value="{{ orcamento|int if orcamento else '' }}" placeholder="5000"></div>
+      <div class="atalhos-valor">{% for v in [2500, 4000, 6000, 8000, 12000] %}<button type="button" data-v="{{ v }}">{{ v|brl|replace(',00', '') }}</button>{% endfor %}</div>
+    </div>
+    <div class="campo" style="margin:0">
+      <label>Para que vai usar?</label>
+      <div class="opcoes-escolha">
+        {% for chave, nome in USOS.items() %}
+        <label class="opcao"><input type="radio" name="uso" value="{{ chave }}" {{ 'checked' if uso == chave }}><span><strong>{{ nome }}</strong></span></label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div id="box-jogos" {{ 'hidden' if uso != 'jogos' }}>
+    <label style="margin-top:1rem">Quais jogos? <span class="mini">(opcional: escolha para a gente garantir que rodam bem)</span></label>
+    <div class="chips">{% for j in JOGOS %}<label class="chip"><input type="checkbox" name="jogo" value="{{ j.id }}" {{ 'checked' if j.id in jogos_ids }}><span>{{ j.nome }}</span></label>{% endfor %}</div>
+    <label style="margin-top:.75rem" for="res">Resolução do monitor</label>
+    <select id="res" name="res" style="max-width:260px">{% for k, v in RESOLUCOES.items() %}<option value="{{ k }}" {{ 'selected' if res == k }}>{{ v[0] }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn cobre" style="margin-top:1.25rem;padding:.8rem 1.5rem">Montar meu PC</button>
+</form>
+
+{% if resultado %}
+  {% if not resultado.pc %}
+  <div class="painel vazio" style="margin-top:1.5rem">
+    Com {{ orcamento|brl }} ainda não conseguimos montar um PC completo e compatível para esse uso.<br>
+    O PC mais barato possível com as peças da loja sai por <strong>{{ resultado.minimo|brl }}</strong>.
+    <div style="margin-top:.75rem"><a class="btn sec" href="{{ url_for('cliente_monte_pra_mim', orcamento=resultado.minimo|round(0, 'ceil')|int, uso=uso, res=res, jogo=jogos_ids) }}">Montar com {{ resultado.minimo|brl }}</a></div>
+  </div>
+  {% else %}
+  <div class="montador" style="margin-top:1.5rem">
+    <div class="pilha">
+      <section class="painel">
+        <h2>Seu PC, peça por peça</h2>
+        <p class="mini" style="margin-top:-.4rem">Testamos todas as combinações compatíveis do estoque. Esta foi a melhor para {{ USOS[uso]|lower }} dentro de {{ orcamento|brl }}.</p>
+        {% for i in resultado.itens %}
+        <div class="peca-escolhida">
+          <a class="mini-foto" href="{{ url_for('loja_produto', pid=i.p.id) }}">{{ ilustracao(i.p) }}</a>
+          <div>
+            <div class="card-marca">{{ i.rotulo }}</div>
+            <a href="{{ url_for('loja_produto', pid=i.p.id) }}"><strong>{{ i.p.marca }} {{ i.p.nome }}</strong></a>
+            <p class="motivo">{{ i.motivo }}</p>
+          </div>
+          <div class="num"><strong>{{ i.p.preco_venda|brl }}</strong></div>
+        </div>
+        {% endfor %}
+      </section>
+      <section class="painel">
+        <h2>Roda ou não roda?</h2>
+        <p class="mini" style="margin-top:-.4rem">Estimativa em {{ RESOLUCOES[res][0] }}, qualidade gráfica ajustada para manter a fluidez.</p>
+        <div class="tabela-rolagem"><table>
+          <tr><th>Jogo</th><th>Qualidade</th><th>Fluidez</th><th>Observação</th></tr>
+          {% for j, e in resultado.desempenho %}
+          <tr><td>{{ j.nome }}</td><td><span class="tag {{ e.classe }}">{{ e.nivel }}</span></td><td class="mini">{{ e.fps }}</td>
+            <td class="mini">{% if e.gargalo and e.classe != 'ok' %}Quem limita: {{ e.gargalo }}{% elif e.gargalo %}Próximo upgrade: {{ e.gargalo }}{% else %}Sobra desempenho{% endif %}</td></tr>
+          {% endfor %}
+        </table></div>
+        <p class="ajuda">Estimativa da MouraoShop com base no desempenho de cada peça. Os números reais variam com o jogo, a versão e as configurações.</p>
+      </section>
+    </div>
+    <aside class="painel pagar">
+      <div class="mini">Total do PC</div>
+      <div class="total-grande">{{ resultado.pc.total|brl }}</div>
+      <div class="mini">em até 12x de {{ (resultado.pc.total/12)|brl }}</div>
+      {% if resultado.sobra >= 1 %}
+      <div class="economia" style="margin-top:.5rem">Sobram {{ resultado.sobra|brl }} do seu orçamento</div>
+      {% if uso != 'escritorio' and resultado.sobra > orcamento * 0.1 %}<p class="ajuda">Gastar mais não melhoraria este uso com as peças da loja hoje.</p>
+      {% elif uso == 'escritorio' %}<p class="ajuda">Para estudo e escritório, não vale gastar mais: este PC já sobra.</p>{% endif %}
+      {% endif %}
+      <button type="button" class="btn cobre" id="comprar" style="width:100%;padding:.85rem;margin-top:1rem">Comprar este PC</button>
+      <button type="button" class="btn sec" id="ajustar" style="width:100%;margin-top:.5rem">Ajustar peças no montador</button>
+      <p class="ajuda">Todas as peças são compatíveis entre si e estão em estoque.</p>
+    </aside>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.atalhos-valor button').forEach((b) => b.onclick = () => { document.getElementById('orcamento').value = b.dataset.v; });
+document.querySelectorAll('input[name="uso"]').forEach((r) => r.onchange = () => { document.getElementById('box-jogos').hidden = r.value !== 'jogos' || !r.checked; });
+{% if resultado and resultado.pc %}
+const PECAS = {{ resultado.pecas|tojson }};
+document.getElementById('comprar').onclick = async () => {
+  const resp = await fetch('/montar/comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pecas: PECAS }) });
+  const dados = await resp.json();
+  if (!resp.ok) { alert(dados.erro); return; }
+  window.location = dados.ir;
+};
+document.getElementById('ajustar').onclick = () => {
+  try { localStorage.setItem('mouraoshop-montagem', JSON.stringify(PECAS)); } catch (e) {}
+  window.location = '/montar';
+};
+{% endif %}
+</script>
+{% endblock %}
