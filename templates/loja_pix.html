@@ -9,11 +9,11 @@
     <rect width="29" height="29" fill="#fff"/>
     {% for y in range(29) %}{% for x in range(29) %}
       {% set canto = (x < 8 and y < 8) or (x > 20 and y < 8) or (x < 8 and y > 20) %}
-      {% if not canto and bits[(y*29 + x) % bits|length] == '1' %}<rect x="{{ x }}" y="{{ y }}" width="1" height="1" fill="#1a221e"/>{% endif %}
+      {% if not canto and bits[(y*29 + x) % bits|length] == '1' %}<rect x="{{ x }}" y="{{ y }}" width="1" height="1" fill="#161c28"/>{% endif %}
     {% endfor %}{% endfor %}
     {% for cx, cy in [(0,0),(21,0),(0,21)] %}
-      <rect x="{{ cx }}.5" y="{{ cy }}.5" width="6" height="6" fill="none" stroke="#1a221e"/>
-      <rect x="{{ cx + 2 }}" y="{{ cy + 2 }}" width="3" height="3" fill="#1a221e"/>
+      <rect x="{{ cx }}.5" y="{{ cy }}.5" width="6" height="6" fill="none" stroke="#161c28"/>
+      <rect x="{{ cx + 2 }}" y="{{ cy + 2 }}" width="3" height="3" fill="#161c28"/>
     {% endfor %}
   </svg>
   <label for="copia" class="mini" style="margin-top:1rem">PIX copia e cola</label>

@@ -1091,7 +1091,8 @@ def loja_inicio():
     ofertas = vitrine("preco_antigo > preco_venda", ordem="(preco_antigo - preco_venda) / preco_antigo DESC")
     secoes = [(NOME_CATEGORIA[c], SLUG_DA_CATEGORIA[c], vitrine("categoria=?", (c,), "estoque=0, preco_venda DESC", 4))
               for c in ("Placa de vídeo", "Processador", "Armazenamento", "Periférico")]
-    return render_template("loja_inicio.html", banner=[o for o in ofertas if o["estoque"] > 0][:5],
+    destaque = sorted((o for o in ofertas if o["estoque"] > 0), key=lambda o: o["economia"], reverse=True)[:5]
+    return render_template("loja_inicio.html", banner=destaque,
                            ofertas=ofertas, secoes=secoes)
 
 
@@ -1566,13 +1567,18 @@ def servir(site, host, porta):
     return make_server(host, porta, app_do_site, threaded=True)
 
 
-if __name__ == "__main__":
-    import threading
+def preparar_banco():
+    """Cria o banco com dados de exemplo na primeira vez, ou atualiza um banco de versão anterior."""
     if not os.path.exists(DB_PATH):
         criar_banco()
         print("Banco de dados criado com dados de exemplo.")
     else:
         migrar_banco()
+
+
+if __name__ == "__main__":
+    import threading
+    preparar_banco()
     def criar_todos(enderecos):
         criados = {}
         try:

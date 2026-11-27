@@ -3,29 +3,36 @@
 {% block titulo %}Peças de computador{% endblock %}
 {% block conteudo %}
 {% if banner %}
-<section class="banner" aria-roledescription="carrossel" aria-label="Ofertas em destaque">
-  <div class="banner-trilho" id="trilho">
+<section class="banner" id="banner" aria-roledescription="carrossel" aria-label="Ofertas em destaque" style="--qtd: {{ banner|length }}; --tempo: 6s">
+  <div class="banner-palco">
     {% for p in banner %}
-    <div class="banner-slide" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} de {{ banner|length }}">
-      <div class="banner-texto">
-        <span class="selo-banner">Oferta · −{{ p.desconto }}%</span>
-        <div class="banner-marca">{{ p.marca }}</div>
-        <h2 class="banner-nome">{{ p.nome }}</h2>
-        <div class="banner-precos"><span class="preco-de">{{ p.preco_antigo|brl }}</span>
-          <span class="banner-por">{{ p.preco_venda|brl }}</span></div>
-        <div class="banner-parcela">em até 12x de {{ (p.preco_venda/12)|brl }} · economize {{ p.economia|brl }}</div>
-        <div class="acoes">
+    <article class="banner-slide{{ ' ativo' if loop.first }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} de {{ banner|length }}: {{ p.nome }}">
+      <div>
+        <span class="selo-banner anima">Oferta · −{{ p.desconto }}%</span>
+        <div class="banner-marca anima">{{ p.marca }}</div>
+        <h2 class="banner-nome anima">{{ p.nome }}</h2>
+        <div class="banner-precos anima"><span class="preco-de">{{ p.preco_antigo|brl }}</span><span class="banner-por">{{ p.preco_venda|brl }}</span></div>
+        <div class="banner-parcela anima">em até 12x de {{ (p.preco_venda/12)|brl }} · economize {{ p.economia|brl }}</div>
+        <div class="acoes anima">
           <a class="btn cobre" href="{{ url_for('loja_produto', pid=p.id) }}">Ver oferta</a>
           <form method="post" action="{{ url_for('loja_carrinho_adicionar', pid=p.id) }}"><input type="hidden" name="voltar" value="{{ url_for('loja_inicio') }}"><button class="btn claro">Adicionar ao carrinho</button></form>
         </div>
       </div>
       <a class="banner-img" href="{{ url_for('loja_produto', pid=p.id) }}" tabindex="-1" aria-hidden="true">{{ ilustracao(p) }}</a>
-    </div>
+    </article>
     {% endfor %}
   </div>
   <button class="banner-seta anterior" id="ant" aria-label="Oferta anterior">‹</button>
   <button class="banner-seta proxima" id="prox" aria-label="Próxima oferta">›</button>
-  <div class="banner-pontos" id="pontos">{% for p in banner %}<button aria-label="Ir para a oferta {{ loop.index }}"></button>{% endfor %}</div>
+  <div class="banner-abas" role="tablist" aria-label="Escolher oferta">
+    {% for p in banner %}
+    <button class="banner-aba" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-label="{{ p.nome }}">
+      <span class="aba-foto">{{ ilustracao(p) }}</span>
+      <span class="aba-texto"><span>{{ p.nome }}</span><strong>−{{ p.desconto }}%</strong></span>
+      <span class="aba-progresso"></span>
+    </button>
+    {% endfor %}
+  </div>
 </section>
 {% endif %}
 
@@ -71,36 +78,44 @@
 {% block scripts %}
 <script>
 (() => {
-  const trilho = document.getElementById('trilho');
-  if (!trilho) return;
-  const total = trilho.children.length;
-  const pontos = [...document.querySelectorAll('#pontos button')];
-  const banner = trilho.closest('.banner');
+  const banner = document.getElementById('banner');
+  if (!banner) return;
+  const slides = [...banner.querySelectorAll('.banner-slide')];
+  const abas = [...banner.querySelectorAll('.banner-aba')];
   const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let atual = 0, timer;
+  let atual = 0;
+
   function ir(i) {
-    atual = (i + total) % total;
-    trilho.style.transform = `translateX(-${atual * 100}%)`;
-    pontos.forEach((p, k) => p.setAttribute('aria-current', k === atual ? 'true' : 'false'));
-    [...trilho.children].forEach((s, k) => s.inert = k !== atual);
+    atual = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => { s.classList.toggle('ativo', k === atual); s.inert = k !== atual; });
+    abas.forEach((a, k) => {
+      a.setAttribute('aria-selected', k === atual ? 'true' : 'false');
+      const barra = a.querySelector('.aba-progresso');
+      barra.style.animation = 'none'; void barra.offsetWidth; barra.style.animation = '';  // reinicia a barra de tempo
+    });
   }
-  function iniciar() { if (!reduzir) { clearInterval(timer); timer = setInterval(() => ir(atual + 1), 5000); } }
-  function parar() { clearInterval(timer); }
-  document.getElementById('prox').onclick = () => { ir(atual + 1); iniciar(); };
-  document.getElementById('ant').onclick = () => { ir(atual - 1); iniciar(); };
-  pontos.forEach((p, k) => p.onclick = () => { ir(k); iniciar(); });
-  banner.addEventListener('mouseenter', parar); banner.addEventListener('mouseleave', iniciar);
-  banner.addEventListener('focusin', parar); banner.addEventListener('focusout', iniciar);
-  // arrastar no celular
-  let x0 = null;
-  banner.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; parar(); }, { passive: true });
-  banner.addEventListener('touchend', (e) => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 40) ir(atual + (dx < 0 ? 1 : -1));
-    x0 = null; iniciar();
+  // a próxima oferta entra quando a barra de tempo da atual termina (pausa junto com ela)
+  abas.forEach((a) => a.querySelector('.aba-progresso').addEventListener('animationend', () => { if (!reduzir) ir(atual + 1); }));
+  if (reduzir) abas.forEach((a) => a.querySelector('.aba-progresso').style.display = 'none');
+
+  abas.forEach((a, k) => a.addEventListener('click', () => ir(k)));
+  document.getElementById('prox').onclick = () => ir(atual + 1);
+  document.getElementById('ant').onclick = () => ir(atual - 1);
+  const pausar = () => banner.classList.add('pausado'), retomar = () => banner.classList.remove('pausado');
+  banner.addEventListener('mouseenter', pausar); banner.addEventListener('mouseleave', retomar);
+  banner.addEventListener('focusin', pausar); banner.addEventListener('focusout', retomar);
+  document.addEventListener('visibilitychange', () => document.hidden ? pausar() : retomar());
+  banner.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { ir(atual + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { ir(atual - 1); e.preventDefault(); }
   });
-  ir(0); iniciar();
+  let x0 = null;
+  banner.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; pausar(); }, { passive: true });
+  banner.addEventListener('touchend', (e) => {
+    if (x0 !== null) { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) ir(atual + (dx < 0 ? 1 : -1)); }
+    x0 = null; retomar();
+  });
+  ir(0);
 })();
 </script>
 {% endblock %}
