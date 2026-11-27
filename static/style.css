@@ -593,3 +593,10 @@ body.loja a.btn.sec { color: #cfe0ff; }
 body.loja a.btn.claro, body.loja .btn.claro { color: var(--placa); }
 body.loja a.logo-loja { color: #fff; }
 body.loja a.faixa-montar, body.loja a.cartao-os, body.loja a.cartao-pc, body.loja a.painel.indicador { color: var(--tinta); }
+/* atalhos de categoria com foto real */
+.atalhos-categorias a { padding: .55rem .45rem .65rem; transition: border-color .18s, transform .18s, background .18s; }
+.atalhos-categorias a:hover { transform: translateY(-2px); }
+.icone-cat { height: 78px; display: flex; align-items: center; justify-content: center; margin-bottom: .45rem; overflow: hidden; }
+.icone-cat img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; transition: transform .25s; }
+.atalhos-categorias a:hover .icone-cat img { transform: scale(1.07); }
+body.loja .icone-cat { background: var(--tile); border-radius: 8px; padding: .35rem; }
