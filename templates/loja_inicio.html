@@ -37,8 +37,11 @@
 {% endif %}
 
 <nav class="atalhos-categorias" aria-label="Comprar por categoria">
-  {% for slug_m, nome_m in menu_categorias %}
-  <a href="{{ url_for('loja_categoria', slug=slug_m) }}"><span class="icone-cat">{{ ilustracao({'categoria': {'processadores':'Processador','placas-mae':'Placa-mãe','memorias':'Memória RAM','armazenamento':'Armazenamento','placas-de-video':'Placa de vídeo','fontes':'Fonte','gabinetes':'Gabinete','perifericos':'Periférico'}[slug_m], 'nome': 'mouse', 'marca': '', 'socket': '', 'tipo_memoria': '', 'potencia_w': ''}) }}</span>{{ nome_m }}</a>
+  {% for a in atalhos %}
+  <a href="{{ url_for('loja_categoria', slug=a.slug) }}">
+    <span class="icone-cat">{% if a.foto %}<img src="{{ a.foto }}" alt="" loading="lazy">{% else %}{{ ilustracao({'categoria': a.categoria, 'nome': 'mouse', 'marca': '', 'socket': '', 'tipo_memoria': '', 'potencia_w': ''}) }}{% endif %}</span>
+    {{ a.nome }}
+  </a>
   {% endfor %}
 </nav>
 
