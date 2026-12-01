@@ -812,3 +812,5 @@ body.loja a.pilula-montar:hover { box-shadow: 0 0 0 3px rgba(251,146,60,.45); }
   .hero .selo-banner { font-size: .75rem; }
 }
 .login-arte .logo .logo-icone { position: static; inset: auto; width: 72px; height: 72px; opacity: 1; }
+.card-img { min-height: 0; overflow: hidden; }
+.card-img .foto-produto { position: absolute; top: .75rem; left: .75rem; width: calc(100% - 1.5rem); height: calc(100% - 1.5rem); }
