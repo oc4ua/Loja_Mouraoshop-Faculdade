@@ -118,7 +118,7 @@ def migrar_banco():
     conn.close()
 
 CATEGORIAS = ["Processador", "Placa-mãe", "Memória RAM", "Armazenamento", "Placa de vídeo",
-              "Fonte", "Gabinete", "Periférico", "Notebook", "Outros"]
+              "Fonte", "Gabinete", "Periférico", "Console", "Jogo", "Notebook", "Outros"]
 STATUS_OS = {"solicitado": "Solicitado pelo cliente", "recebido": "Recebido", "em_analise": "Em análise",
              "aguardando_peca": "Aguardando peça", "pronto": "Pronto", "entregue": "Entregue"}
 TIPOS_OS = {"conserto": "Conserto", "troca": "Troca"}
@@ -1112,10 +1112,10 @@ def cliente_os(oid):
 # ---------------------------------------------------------------- loja (vitrine)
 SLUGS = {"processadores": "Processador", "placas-mae": "Placa-mãe", "memorias": "Memória RAM",
          "armazenamento": "Armazenamento", "placas-de-video": "Placa de vídeo", "fontes": "Fonte",
-         "gabinetes": "Gabinete", "perifericos": "Periférico"}
+         "gabinetes": "Gabinete", "perifericos": "Periférico", "consoles": "Console", "games": "Jogo"}
 NOME_CATEGORIA = {"Processador": "Processadores", "Placa-mãe": "Placas-mãe", "Memória RAM": "Memórias",
                   "Armazenamento": "SSDs", "Placa de vídeo": "Placas de vídeo", "Fonte": "Fontes",
-                  "Gabinete": "Gabinetes", "Periférico": "Periféricos"}
+                  "Gabinete": "Gabinetes", "Periférico": "Periféricos", "Console": "Consoles", "Jogo": "Games"}
 SLUG_DA_CATEGORIA = {v: k for k, v in SLUGS.items()}
 
 
@@ -1155,7 +1155,8 @@ def atalhos_categorias():
         produtos = db().execute("SELECT * FROM produtos WHERE ativo=1 AND categoria=? ORDER BY codigo=? DESC, preco_venda DESC",
                                 (categoria, FOTO_DA_CATEGORIA.get(categoria, ""))).fetchall()
         foto = next((f for f in (foto_url(p) for p in produtos) if f), None)
-        lista.append({"slug": slug, "nome": NOME_CATEGORIA[categoria], "categoria": categoria, "foto": foto})
+        lista.append({"slug": slug, "nome": NOME_CATEGORIA[categoria], "categoria": categoria, "foto": foto,
+                      "p": {k: produtos[0][k] for k in produtos[0].keys()} if produtos else None})
     return lista
 
 
@@ -1163,9 +1164,25 @@ def atalhos_categorias():
 def loja_inicio():
     ofertas = vitrine("preco_antigo > preco_venda", ordem="(preco_antigo - preco_venda) / preco_antigo DESC")
     secoes = [(NOME_CATEGORIA[c], SLUG_DA_CATEGORIA[c], vitrine("categoria=?", (c,), "estoque=0, preco_venda DESC", 4))
-              for c in ("Placa de vídeo", "Processador", "Armazenamento", "Periférico")]
+              for c in ("Console", "Placa de vídeo", "Processador", "Armazenamento", "Periférico")]
     destaque = sorted((o for o in ofertas if o["estoque"] > 0), key=lambda o: o["economia"], reverse=True)[:5]
-    return render_template("loja_inicio.html", banner=destaque, atalhos=atalhos_categorias(),
+    mais = [r[0] for r in db().execute("""SELECT i.produto_id FROM venda_itens i JOIN vendas v ON v.id=i.venda_id
+                                          WHERE v.data >= ? GROUP BY i.produto_id ORDER BY SUM(i.quantidade) DESC LIMIT 2""",
+                                       ((agora_brasilia() - timedelta(days=30)).isoformat(),))]
+    cards = [
+        {"titulo": "Lançamento: GTA VI", "link": url_for("loja_busca", q="Grand Theft Auto VI"),
+         "produtos": vitrine("nome LIKE ?", ("%Grand Theft Auto VI%",), "preco_venda", 2)},
+        {"titulo": "Consoles", "link": url_for("loja_categoria", slug="consoles"),
+         "produtos": vitrine("categoria='Console' AND estoque>0", (), "(COALESCE(preco_antigo, preco_venda) - preco_venda) DESC", 2)},
+        {"titulo": "Placas de vídeo", "link": url_for("loja_categoria", slug="placas-de-video"),
+         "produtos": vitrine("categoria='Placa de vídeo' AND estoque>0", (), "(COALESCE(preco_antigo, preco_venda) - preco_venda) DESC", 2)},
+        {"titulo": "Mais vendidos", "link": url_for("loja_categoria", slug="processadores"),
+         "produtos": [p for pid in mais for p in vitrine("id=?", (pid,))]},
+        {"titulo": "Periféricos em promoção", "link": url_for("loja_categoria", slug="perifericos"),
+         "produtos": vitrine("categoria='Periférico' AND preco_antigo > preco_venda", (), "preco_antigo - preco_venda DESC", 2)},
+    ]
+    gta = vitrine("nome LIKE ?", ("%Grand Theft Auto VI%",), "preco_venda")
+    return render_template("loja_inicio.html", banner=destaque, atalhos=atalhos_categorias(), cards=cards, gta=gta,
                            ofertas=ofertas, secoes=secoes)
 
 

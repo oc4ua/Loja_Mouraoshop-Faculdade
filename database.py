@@ -243,7 +243,22 @@ PRODUTOS = [
     ("7891000000400", "SSD NV2 500GB NVMe", "Kingston", "Armazenamento", 170, 249, 36, 8, 3, 1, None, None, 0, 0),
     ("7891000000417", "Fonte CV450 450W 80 Plus Bronze", "Corsair", "Fonte", 190, 279, 36, 6, 2, 0, None, None, 0, 450),
     ("7891000000424", "Gabinete Galaxy Glass", "Rise Mode", "Gabinete", 160, 249, 12, 6, 2, 0, None, None, 0, 0),
+    # consoles e games
+    ("7891000000431", "Console PlayStation 5 Slim 1TB", "Sony", "Console", 3100, 3799, 12, 6, 2, 1, None, None, 0, 0),
+    ("7891000000448", "Console PlayStation 5 Pro 2TB", "Sony", "Console", 4900, 5999, 12, 3, 1, 1, None, None, 0, 0),
+    ("7891000000455", "Console Xbox Series X 1TB", "Microsoft", "Console", 3500, 4299, 12, 4, 2, 1, None, None, 0, 0),
+    ("7891000000462", "Console Nintendo Switch 2", "Nintendo", "Console", 3700, 4499, 12, 4, 2, 1, None, None, 0, 0),
+    ("7891000000479", "Grand Theft Auto VI - PS5", "Rockstar Games", "Jogo", 260, 349.90, 3, 25, 5, 0, None, None, 0, 0),
+    ("7891000000486", "Grand Theft Auto VI - Xbox Series", "Rockstar Games", "Jogo", 260, 349.90, 3, 15, 5, 0, None, None, 0, 0),
+    ("7891000000493", "Controle DualSense sem fio", "Sony", "Periférico", 320, 449, 12, 10, 3, 0, None, None, 0, 0),
+    ("7891000000509", "Controle Xbox sem fio", "Microsoft", "Periférico", 300, 429, 12, 8, 3, 0, None, None, 0, 0),
 ]
+
+# preço "de" das promoções (mostra como oferta no site)
+PROMOCOES = {"7891000000028": 1899, "7891000000042": 3199, "7891000000059": 999, "7891000000110": 1899,
+             "7891000000165": 899, "7891000000196": 699, "7891000000219": 2599, "7891000000240": 4999,
+             "7891000000271": 949, "7891000000301": 849, "7891000000332": 249,
+             "7891000000431": 4299, "7891000000455": 4799, "7891000000493": 549}
 
 # Notas de desempenho (0 a 100) usadas no "Monte pra mim" e no "Roda ou não roda?"
 # codigo: (nota em jogos, nota em trabalho pesado/edição, tem vídeo integrado)
@@ -280,7 +295,7 @@ def preencher_passaportes(conn):
         conn.execute("UPDATE vendas SET passaporte=? WHERE id=?", (gerar_codigo_passaporte(conn), vid))
 
 
-PREFIXOS = {"ASRock": "ASR", "AMD": "AMD", "Intel": "INT", "ASUS": "ASU", "Gigabyte": "GBT", "MSI": "MSI",
+PREFIXOS = {"Sony": "SNY", "Microsoft": "MSF", "Nintendo": "NTD", "ASRock": "ASR", "AMD": "AMD", "Intel": "INT", "ASUS": "ASU", "Gigabyte": "GBT", "MSI": "MSI",
             "Kingston": "KNG", "WD": "WDC", "Samsung": "SAM", "Sapphire": "SPH"}
 
 
@@ -343,6 +358,8 @@ def adicionar_produtos_novos(conn):
     for p in PRODUTOS:
         if p[0] not in existentes:
             cadastrar_produto(conn, p, forn[0] if forn else None, agora_brasilia())
+            if p[0] in PROMOCOES:
+                conn.execute("UPDATE produtos SET preco_antigo=? WHERE codigo=?", (PROMOCOES[p[0]], p[0]))
 
 
 def conectar():
@@ -379,10 +396,7 @@ def criar_banco():
         cadastrar_produto(conn, p, 1 + i % 2, agora, extras=3)
 
     # Produtos em promoção (preço "de" maior que o preço atual)
-    promocoes = {"7891000000028": 1899, "7891000000042": 3199, "7891000000059": 999, "7891000000110": 1899,
-                 "7891000000165": 899, "7891000000196": 699, "7891000000219": 2599, "7891000000240": 4999,
-                 "7891000000271": 949, "7891000000301": 849, "7891000000332": 249}
-    for codigo, de in promocoes.items():
+    for codigo, de in PROMOCOES.items():
         conn.execute("UPDATE produtos SET preco_antigo=? WHERE codigo=?", (de, codigo))
 
     # Vendas dos últimos 7 dias para o dashboard
