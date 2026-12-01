@@ -182,6 +182,8 @@ CREATE TABLE ordens_servico (
     observacoes TEXT,
     tecnico_id INTEGER REFERENCES usuarios(id),
     venda_id INTEGER REFERENCES vendas(id),
+    tipo TEXT NOT NULL DEFAULT 'conserto',
+    origem TEXT NOT NULL DEFAULT 'loja',
     data_entrada TEXT NOT NULL,
     data_atualizacao TEXT NOT NULL
 );

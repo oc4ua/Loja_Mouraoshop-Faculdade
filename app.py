@@ -86,8 +86,13 @@ def migrar_banco():
     for coluna in ("nota_jogos INTEGER", "nota_trabalho INTEGER", "video_integrado INTEGER NOT NULL DEFAULT 0"):
         if coluna.split()[0] not in colunas:
             conn.execute(f"ALTER TABLE produtos ADD COLUMN {coluna}")
-    if "venda_id" not in {r[1] for r in conn.execute("PRAGMA table_info(ordens_servico)")}:
+    colunas_os = {r[1] for r in conn.execute("PRAGMA table_info(ordens_servico)")}
+    if "venda_id" not in colunas_os:
         conn.execute("ALTER TABLE ordens_servico ADD COLUMN venda_id INTEGER REFERENCES vendas(id)")
+    if "tipo" not in colunas_os:
+        conn.execute("ALTER TABLE ordens_servico ADD COLUMN tipo TEXT NOT NULL DEFAULT 'conserto'")
+    if "origem" not in colunas_os:
+        conn.execute("ALTER TABLE ordens_servico ADD COLUMN origem TEXT NOT NULL DEFAULT 'loja'")
     if "canal" not in {r[1] for r in conn.execute("PRAGMA table_info(vendas)")}:
         # recria a tabela de vendas para aceitar vendas do site (sem vendedor), mantendo os dados
         conn.commit()
@@ -114,8 +119,9 @@ def migrar_banco():
 
 CATEGORIAS = ["Processador", "Placa-mãe", "Memória RAM", "Armazenamento", "Placa de vídeo",
               "Fonte", "Gabinete", "Periférico", "Notebook", "Outros"]
-STATUS_OS = {"recebido": "Recebido", "em_analise": "Em análise", "aguardando_peca": "Aguardando peça",
-             "pronto": "Pronto", "entregue": "Entregue"}
+STATUS_OS = {"solicitado": "Solicitado pelo cliente", "recebido": "Recebido", "em_analise": "Em análise",
+             "aguardando_peca": "Aguardando peça", "pronto": "Pronto", "entregue": "Entregue"}
+TIPOS_OS = {"conserto": "Conserto", "troca": "Troca"}
 ETAPAS_OS = list(STATUS_OS)
 FORMAS = {"dinheiro": "Dinheiro", "pix": "PIX", "debito": "Débito", "credito": "Crédito"}
 # andamento dos pedidos feitos no site
@@ -222,7 +228,7 @@ def link(nome, **kwargs):
 @app.context_processor
 def contexto():
     return {"usuario": usuario_atual(), "cliente": cliente_atual(), "area": area_atual(), "link": link,
-            "STATUS_OS": STATUS_OS, "FORMAS": FORMAS, "ETAPAS_PEDIDO": ETAPAS_PEDIDO, "nome_status": nome_status}
+            "STATUS_OS": STATUS_OS, "TIPOS_OS": TIPOS_OS, "FORMAS": FORMAS, "ETAPAS_PEDIDO": ETAPAS_PEDIDO, "nome_status": nome_status}
 
 
 def nome_status(venda):
@@ -557,11 +563,12 @@ def os_nova():
             return redirect(url_for("vend_os_nova"))
         venda_ref = db().execute("SELECT id FROM vendas WHERE id=? AND cliente_doc=? AND passaporte IS NOT NULL",
                                  (f.get("venda_id") or 0, doc)).fetchone() if doc else None
+        tipo = f.get("tipo") if f.get("tipo") in TIPOS_OS else "conserto"
         cur = db().execute("""INSERT INTO ordens_servico (cliente_nome, cliente_doc, cliente_telefone, equipamento, defeito,
-                              tecnico_id, venda_id, data_entrada, data_atualizacao) VALUES (?,?,?,?,?,?,?,?,?)""",
+                              tecnico_id, venda_id, tipo, data_entrada, data_atualizacao) VALUES (?,?,?,?,?,?,?,?,?,?)""",
                            (f["cliente_nome"].strip(), doc, f.get("cliente_telefone", "").strip(), f["equipamento"].strip(),
                             f["defeito"].strip(), f.get("tecnico_id") or None, venda_ref["id"] if venda_ref else None,
-                            agora(), agora()))
+                            tipo, agora(), agora()))
         db().commit()
         flash(f"OS #{cur.lastrowid} aberta.", "ok")
         return redirect(url_for("vend_os_ver", oid=cur.lastrowid))
@@ -891,7 +898,7 @@ def itens_orcamento(oid):
 
 def itens_com_garantia(vid):
     itens = []
-    for i in db().execute("""SELECT i.*, p.nome, p.marca, p.categoria, p.garantia_meses, v.data FROM venda_itens i
+    for i in db().execute("""SELECT i.*, i.id item_id, p.nome, p.marca, p.categoria, p.garantia_meses, v.data FROM venda_itens i
                              JOIN produtos p ON p.id=i.produto_id JOIN vendas v ON v.id=i.venda_id WHERE i.venda_id=?""", (vid,)):
         ate = somar_meses(datetime.fromisoformat(i["data"]), i["garantia_meses"])
         d = {k: i[k] for k in i.keys()}
@@ -1038,6 +1045,55 @@ def cliente_compra(vid):
         return redirect(url_for("cliente_conta"))
     return render_template("cliente_compra.html", v=v, itens=itens_com_garantia(vid),
                            pagamentos=db().execute("SELECT * FROM pagamentos WHERE venda_id=?", (vid,)).fetchall())
+
+
+@app.route("/conta/assistencia", methods=["GET", "POST"])
+@requer_cliente
+def cliente_assistencia():
+    """O cliente pede conserto ou troca de um produto que comprou (ou de um PC montado pela loja)."""
+    c = cliente_atual()
+    item_id, pc_id = request.values.get("item", type=int), request.values.get("pc", type=int)
+    alvo = None
+    if item_id:
+        i = db().execute("""SELECT i.*, p.nome, p.marca, p.categoria, p.garantia_meses, p.id produto_id, v.data, v.id venda_id
+                            FROM venda_itens i JOIN vendas v ON v.id=i.venda_id JOIN produtos p ON p.id=i.produto_id
+                            WHERE i.id=? AND v.cliente_doc=?""", (item_id, c["cpf"])).fetchone()
+        if i:
+            ate = somar_meses(datetime.fromisoformat(i["data"]), i["garantia_meses"])
+            p = db().execute("SELECT * FROM produtos WHERE id=?", (i["produto_id"],)).fetchone()
+            alvo = {"titulo": f"{i['marca']} {i['nome']}", "detalhe": f"{i['categoria']} · comprado em {formatar_data(i['data'], False)}",
+                    "serial": i["serial"], "valida": ate >= agora_brasilia(), "ate": ate.strftime("%d/%m/%Y"),
+                    "venda_id": i["venda_id"], "foto": foto_url(p), "p": {**{k: p[k] for k in p.keys()}, "foto_url": foto_url(p)},
+                    "equipamento": f"{i['marca']} {i['nome']}" + (f" (S/N {i['serial']})" if i["serial"] else "")}
+    elif pc_id:
+        v = db().execute("SELECT * FROM vendas WHERE id=? AND cliente_doc=? AND passaporte IS NOT NULL", (pc_id, c["cpf"])).fetchone()
+        if v:
+            alvo = {"titulo": f"PC MouraoShop: {resumo_pc(v['id'])}", "detalhe": f"Passaporte {v['passaporte']} · comprado em {formatar_data(v['data'], False)}",
+                    "serial": None, "valida": None, "ate": None, "venda_id": v["id"], "foto": None, "p": None,
+                    "equipamento": f"PC MouraoShop: {resumo_pc(v['id'])} (passaporte {v['passaporte']})"}
+    if not alvo:
+        flash("Escolha um produto da sua conta para pedir assistência.", "erro")
+        return redirect(url_for("cliente_conta"))
+    aberta = db().execute("""SELECT id FROM ordens_servico WHERE cliente_doc=? AND equipamento=? AND status!='entregue'""",
+                          (c["cpf"], alvo["equipamento"])).fetchone()
+    if aberta:
+        flash("Já existe um atendimento em andamento para este produto. Acompanhe por aqui.", "aviso")
+        return redirect(url_for("cliente_os", oid=aberta["id"]))
+    if request.method == "POST":
+        tipo = request.form.get("tipo") if request.form.get("tipo") in TIPOS_OS else "conserto"
+        defeito = request.form.get("defeito", "").strip()
+        if len(defeito) < 10:
+            flash("Descreva o defeito com um pouco mais de detalhe (pelo menos 10 caracteres).", "erro")
+        else:
+            oid = db().execute("""INSERT INTO ordens_servico (cliente_nome, cliente_doc, cliente_telefone, equipamento, defeito,
+                                  status, tipo, origem, venda_id, data_entrada, data_atualizacao)
+                                  VALUES (?,?,?,?,?, 'solicitado', ?, 'site', ?, ?, ?)""",
+                               (c["nome"], c["cpf"], c["telefone"] or "", alvo["equipamento"], defeito, tipo,
+                                alvo["venda_id"], agora(), agora())).lastrowid
+            db().commit()
+            flash(f"Solicitação #{oid} enviada. Leve o produto à loja informando esse número.", "ok")
+            return redirect(url_for("cliente_os", oid=oid))
+    return render_template("cliente_assistencia.html", alvo=alvo, item_id=item_id, pc_id=pc_id)
 
 
 @app.route("/conta/os/<int:oid>")
