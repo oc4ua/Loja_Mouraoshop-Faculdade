@@ -2,6 +2,25 @@
 {% from '_ilustracao.html' import ilustracao, card %}
 {% block titulo %}Peças de computador{% endblock %}
 {% block conteudo %}
+<div class="hero">
+  {% if gta %}{% set g = gta[0] %}
+  <section class="campanha-gta" aria-label="Lançamento GTA VI">
+    <div class="campanha-texto">
+      <div class="acoes" style="gap:.4rem"><span class="selo-banner">Lançamento</span><span class="selo-idade" title="Classificação indicativa: 18 anos">18</span></div>
+      <p class="campanha-pre">Já disponível</p>
+      <h2 class="campanha-titulo">GTA VI</h2>
+      <p class="campanha-sub">Grand Theft Auto VI para PlayStation 5 e Xbox Series X|S</p>
+      <div class="campanha-preco"><span>a partir de</span> <strong>{{ g.preco_venda|brl }}</strong> <span>ou 12x de {{ (g.preco_venda/12)|brl }}</span></div>
+      <div class="acoes" style="margin-top:1rem">
+        {% for v in gta %}<a class="btn {{ 'cobre' if loop.first else 'claro' }}" href="{{ url_for('loja_produto', pid=v.id) }}">{{ 'Comprar para PS5' if 'PS5' in v.nome else 'Xbox Series' if 'Xbox' in v.nome else v.nome }}</a>{% endfor %}
+      </div>
+    </div>
+    <div class="campanha-arte" aria-hidden="true">
+      <span class="arte-jogo">{{ ilustracao(g) }}</span>
+      {% for pc in cards[1].produtos[:1] %}<span class="arte-console">{{ ilustracao(pc) }}</span>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
 {% if banner %}
 <section class="banner" id="banner" aria-roledescription="carrossel" aria-label="Ofertas em destaque" style="--qtd: {{ banner|length }}; --tempo: 6s">
   <div class="banner-palco">
@@ -36,10 +55,30 @@
 </section>
 {% endif %}
 
+
+</div>
+
+<div class="vitrine-cards">
+  {% for card in cards if card.produtos %}
+  <section class="card-vitrine">
+    <a class="card-vitrine-topo" href="{{ card.link }}"><h3>{{ card.titulo }}</h3><span aria-hidden="true">›</span></a>
+    <div class="card-vitrine-itens">
+      {% for p in card.produtos[:2] %}
+      <a class="mini-produto" href="{{ url_for('loja_produto', pid=p.id) }}">
+        <span class="mini-produto-img">{{ ilustracao(p) }}{% if p.desconto %}<span class="mini-desconto">−{{ p.desconto }}%</span>{% endif %}</span>
+        <span class="mini-produto-nome">{{ p.nome }}</span>
+        <strong>{{ p.preco_venda|brl }}</strong>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
 <nav class="atalhos-categorias" aria-label="Comprar por categoria">
   {% for a in atalhos %}
   <a href="{{ url_for('loja_categoria', slug=a.slug) }}">
-    <span class="icone-cat">{% if a.foto %}<img src="{{ a.foto }}" alt="" loading="lazy">{% else %}{{ ilustracao({'categoria': a.categoria, 'nome': 'mouse', 'marca': '', 'socket': '', 'tipo_memoria': '', 'potencia_w': ''}) }}{% endif %}</span>
+    <span class="icone-cat">{% if a.foto %}<img src="{{ a.foto }}" alt="" loading="lazy">{% else %}{{ ilustracao(a.p) if a.p else '' }}{% endif %}</span>
     {{ a.nome }}
   </a>
   {% endfor %}

@@ -29,6 +29,7 @@
   <nav class="faixa-categorias" aria-label="Categorias">
     <div class="dentro">
       <a href="{{ url_for('loja_inicio') }}" class="{{ 'ativo' if ep == 'loja_inicio' }}">Início</a>
+      <a href="{{ url_for('loja_busca', q='Grand Theft Auto VI') }}" class="link-especial">GTA VI</a>
       {% for slug_m, nome_m in menu_categorias %}<a href="{{ url_for('loja_categoria', slug=slug_m) }}" class="{{ 'ativo' if ep == 'loja_categoria' and slug == slug_m }}">{{ nome_m }}</a>{% endfor %}
       <a href="{{ url_for('cliente_passaporte_busca') }}" class="{{ 'ativo' if ep.startswith('cliente_passaporte') }}" style="margin-left:auto">Passaporte do PC</a>
       {% if cliente %}<a href="{{ url_for('cliente_sair') }}" class="sair" style="margin-left:0">Sair</a>{% endif %}

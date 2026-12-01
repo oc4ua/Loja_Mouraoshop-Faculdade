@@ -57,6 +57,35 @@
   <circle cx="132" cy="50" r="9" fill="none" stroke="#f97316" stroke-width="3"/>
   <g fill="#566176">{% for i in range(12) %}<rect x="152" y="{{ 28 + i*11 }}" width="18" height="6" rx="2"/>{% endfor %}</g>
   <path d="M72 24 L104 24 L72 70 Z" fill="#fff" opacity=".08"/>
+{% elif c == 'Console' and 'switch' in n %}
+  <rect x="58" y="58" width="124" height="70" rx="6" fill="#161c28"/>
+  <rect x="66" y="64" width="108" height="58" rx="3" fill="#1e3a8a"/>
+  <path d="M66 64 h40 l-30 58 h-10 z" fill="#fff" opacity=".07"/>
+  <rect x="30" y="58" width="30" height="70" rx="14" fill="#465166"/><rect x="180" y="58" width="30" height="70" rx="14" fill="#465166"/>
+  <circle cx="45" cy="80" r="6" fill="#2a3142"/><circle cx="195" cy="100" r="6" fill="#2a3142"/>
+  <g fill="#2a3142"><circle cx="190" cy="76" r="3"/><circle cx="200" cy="76" r="3"/><circle cx="195" cy="70" r="3"/><circle cx="195" cy="82" r="3"/></g>
+  <rect x="40" y="104" width="10" height="3" fill="#2a3142"/><rect x="43.5" y="100.5" width="3" height="10" fill="#2a3142"/>
+{% elif c == 'Console' %}
+  <rect x="88" y="18" width="64" height="140" rx="14" fill="#e9ecf2"/>
+  <rect x="104" y="18" width="32" height="140" rx="4" fill="#161c28"/>
+  <rect x="118" y="30" width="4" height="116" rx="2" fill="#60a5fa"/>
+  <rect x="82" y="156" width="76" height="10" rx="5" fill="#2a3142"/>
+  <circle cx="96" cy="140" r="2.5" fill="#8b93a3"/><circle cx="144" cy="140" r="2.5" fill="#8b93a3"/>
+{% elif c == 'Jogo' %}
+  {% set titulo = 'GTA VI' if 'grand theft auto vi' in n else p.nome.split(' ')[0] %}
+  <rect x="72" y="16" width="96" height="148" rx="6" fill="#161c28"/>
+  <defs><linearGradient id="capa-{{ p.id or 0 }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
+  <rect x="78" y="34" width="84" height="124" rx="3" fill="url(#capa-{{ p.id or 0 }})"/>
+  <rect x="78" y="20" width="84" height="12" rx="2" fill="#2a3142"/>
+  <text x="120" y="29" text-anchor="middle" font-size="7" font-weight="700" fill="#e9ecf2">{{ 'XBOX SERIES' if 'xbox' in n else 'PS5' if 'ps5' in n else 'GAME' }}</text>
+  <text x="120" y="102" text-anchor="middle" font-size="19" font-weight="900" fill="#fff">{{ titulo }}</text>
+  <rect x="84" y="140" width="16" height="12" rx="2" fill="#161c28"/><text x="92" y="149" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">18</text>
+{% elif 'controle' in n %}
+  <path d="M70 70 Q120 58 170 70 Q196 76 204 120 Q210 150 188 152 Q172 152 160 128 L80 128 Q68 152 52 152 Q30 150 36 120 Q44 76 70 70 Z" fill="#2a3142"/>
+  <rect x="66" y="92" width="26" height="8" rx="2" fill="#161c28"/><rect x="75" y="83" width="8" height="26" rx="2" fill="#161c28"/>
+  <g fill="#161c28"><circle cx="164" cy="86" r="6"/><circle cx="178" cy="98" r="6"/><circle cx="150" cy="98" r="6"/><circle cx="164" cy="110" r="6"/></g>
+  <circle cx="102" cy="118" r="10" fill="#161c28"/><circle cx="138" cy="118" r="10" fill="#161c28"/>
+  <rect x="108" y="78" width="24" height="6" rx="3" fill="#60a5fa"/>
 {% elif 'mouse' in n %}
   <path d="M120 34 C152 34 164 62 164 98 C164 134 146 154 120 154 C94 154 76 134 76 98 C76 62 88 34 120 34 Z" fill="#2a3142"/>
   <path d="M120 34 V84 M80 84 H160" stroke="#161c28" stroke-width="3"/>
