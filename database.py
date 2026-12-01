@@ -245,7 +245,6 @@ PRODUTOS = [
     ("7891000000424", "Gabinete Galaxy Glass", "Rise Mode", "Gabinete", 160, 249, 12, 6, 2, 0, None, None, 0, 0),
     # consoles e games
     ("7891000000431", "Console PlayStation 5 Slim 1TB", "Sony", "Console", 3100, 3799, 12, 6, 2, 1, None, None, 0, 0),
-    ("7891000000448", "Console PlayStation 5 Pro 2TB", "Sony", "Console", 4900, 5999, 12, 3, 1, 1, None, None, 0, 0),
     ("7891000000455", "Console Xbox Series X 1TB", "Microsoft", "Console", 3500, 4299, 12, 4, 2, 1, None, None, 0, 0),
     ("7891000000462", "Console Nintendo Switch 2", "Nintendo", "Console", 3700, 4499, 12, 4, 2, 1, None, None, 0, 0),
     ("7891000000479", "Grand Theft Auto VI - PS5", "Rockstar Games", "Jogo", 260, 349.90, 3, 25, 5, 0, None, None, 0, 0),
@@ -253,6 +252,9 @@ PRODUTOS = [
     ("7891000000493", "Controle DualSense sem fio", "Sony", "Periférico", 320, 449, 12, 10, 3, 0, None, None, 0, 0),
     ("7891000000509", "Controle Xbox sem fio", "Microsoft", "Periférico", 300, 429, 12, 8, 3, 0, None, None, 0, 0),
 ]
+
+# produtos que saíram do catálogo (em banco antigo, ficam inativos e somem da loja e do PDV)
+PRODUTOS_REMOVIDOS = ["7891000000448"]  # PlayStation 5 Pro
 
 # preço "de" das promoções (mostra como oferta no site)
 PROMOCOES = {"7891000000028": 1899, "7891000000042": 3199, "7891000000059": 999, "7891000000110": 1899,
@@ -360,6 +362,8 @@ def adicionar_produtos_novos(conn):
             cadastrar_produto(conn, p, forn[0] if forn else None, agora_brasilia())
             if p[0] in PROMOCOES:
                 conn.execute("UPDATE produtos SET preco_antigo=? WHERE codigo=?", (PROMOCOES[p[0]], p[0]))
+    for codigo in PRODUTOS_REMOVIDOS:
+        conn.execute("UPDATE produtos SET ativo=0 WHERE codigo=?", (codigo,))
 
 
 def conectar():
