@@ -3,6 +3,10 @@
 {% block conteudo %}
 <div class="topo"><div><h1>Ordem de serviço #{{ o.id }}</h1><p>Entrada em {{ o.data_entrada|data }} · técnico {{ o.tecnico or 'não definido' }}</p></div>
   <span class="tag cobre" style="font-size:.95rem">{{ STATUS_OS[o.status] }}</span></div>
+{% if o.origem == 'site' %}
+<div class="flash {{ 'aviso' if o.status == 'solicitado' else 'ok' }}">Solicitado pelo cliente no site em {{ o.data_entrada|data }} · tipo: <strong>{{ TIPOS_OS[o.tipo or 'conserto'] }}</strong>.
+  {% if o.status == 'solicitado' %}Quando o produto chegar na loja, mude a situação para <strong>Recebido</strong>.{% endif %}</div>
+{% elif o.tipo == 'troca' %}<div class="flash aviso">Atendimento de troca.</div>{% endif %}
 <div class="grade g2">
   <div class="pilha">
     <div class="painel">

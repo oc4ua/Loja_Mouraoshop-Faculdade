@@ -1,0 +1,44 @@
+{% extends 'base_cliente.html' %}
+{% from '_ilustracao.html' import ilustracao %}
+{% block titulo %}Pedir assistência{% endblock %}
+{% block conteudo %}
+<p><a href="{{ url_for('cliente_conta') }}">Voltar para minha conta</a></p>
+<div class="montador">
+  <form method="post" class="painel">
+    <input type="hidden" name="item" value="{{ item_id or '' }}"><input type="hidden" name="pc" value="{{ pc_id or '' }}">
+    <h1 style="font-size:1.6rem">Pedir assistência</h1>
+    <p class="mini" style="margin-top:.25rem">Conte o que está acontecendo. A gente registra a solicitação e você leva o produto à loja.</p>
+    <label style="margin-top:1rem">O que você precisa?</label>
+    <div class="opcoes-escolha">
+      <label class="opcao"><input type="radio" name="tipo" value="conserto" checked>
+        <span><strong>Conserto</strong><span class="mini">O técnico analisa e conserta o produto.</span></span></label>
+      <label class="opcao"><input type="radio" name="tipo" value="troca">
+        <span><strong>Troca</strong><span class="mini">O produto veio com defeito e você quer outro igual.</span></span></label>
+    </div>
+    <div class="campo" style="margin-top:1rem"><label for="defeito">Descreva o defeito</label>
+      <textarea id="defeito" name="defeito" required minlength="10" placeholder="Ex.: a placa de vídeo desliga o PC depois de alguns minutos em jogos.">{{ request.form.get('defeito', '') }}</textarea></div>
+    <button class="btn cobre" style="padding:.8rem 1.4rem">Enviar solicitação</button>
+    <p class="ajuda">Depois de enviar, você recebe um número de solicitação e acompanha cada etapa por aqui.</p>
+  </form>
+  <aside class="painel pagar">
+    <h2>Produto</h2>
+    {% if alvo.p %}<div class="mini-foto" style="max-width:180px;margin-bottom:.75rem">{{ ilustracao(alvo.p) }}</div>{% endif %}
+    <strong>{{ alvo.titulo }}</strong>
+    <div class="mini">{{ alvo.detalhe }}</div>
+    {% if alvo.serial %}<div class="mini" style="margin-top:.3rem">S/N <span class="serial">{{ alvo.serial }}</span></div>{% endif %}
+    {% if alvo.valida is not none %}
+    <div style="margin-top:.75rem">{% if alvo.valida %}<span class="tag ok">Na garantia até {{ alvo.ate }}</span>
+      <p class="ajuda">Dentro da garantia, o conserto ou a troca por defeito não tem custo, depois da análise do técnico.</p>
+      {% else %}<span class="tag erro">Garantia encerrada em {{ alvo.ate }}</span>
+      <p class="ajuda">Fora da garantia, o técnico faz um orçamento antes de qualquer serviço.</p>{% endif %}</div>
+    {% endif %}
+    <h3 style="margin-top:1rem">Como funciona</h3>
+    <ol class="mini" style="padding-left:1.1rem;margin:.3rem 0 0;line-height:1.6">
+      <li>Envie a solicitação.</li>
+      <li>Leve o produto à loja com o número da solicitação.</li>
+      <li>O técnico analisa e você acompanha aqui.</li>
+      <li>Retire o produto consertado ou trocado.</li>
+    </ol>
+  </aside>
+</div>
+{% endblock %}

@@ -18,6 +18,8 @@
   <input type="hidden" name="venda_id" id="venda_id">
   <div class="campo"><label for="eq">Equipamento</label><input id="eq" name="equipamento" required placeholder="Escolha acima ou digite. Ex.: Notebook Acer Aspire 5">
     <div class="ajuda" id="eq-garantia"></div></div>
+  <div class="campo"><label for="tp">Tipo de atendimento</label><select id="tp" name="tipo" style="max-width:260px">
+    <option value="conserto">Conserto</option><option value="troca">Troca (produto com defeito)</option></select></div>
   <div class="campo"><label for="df">Defeito relatado pelo cliente</label><textarea id="df" name="defeito" required></textarea></div>
   <div class="campo"><label for="tc">Técnico responsável</label><select id="tc" name="tecnico_id">
     {% for t in tecnicos %}<option value="{{ t.id }}" {{ 'selected' if t.perfil == 'tecnico' }}>{{ t.nome }}</option>{% endfor %}</select></div>

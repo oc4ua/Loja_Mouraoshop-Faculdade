@@ -24,7 +24,8 @@
     {% for i in itens %}
     <tr><td>{{ i.nome }} <span class="mini">{{ i.marca }}</span>{% if i.quantidade > 1 %} <span class="mini">× {{ i.quantidade }}</span>{% endif %}
         {% if i.serial %}<div class="mini">S/N <span class="serial">{{ i.serial }}</span></div>{% endif %}
-        <div class="mini">Garantia até {{ i.garantia_ate }} {% if i.valida %}<span class="tag ok">válida</span>{% else %}<span class="tag erro">expirada</span>{% endif %}</div></td>
+        <div class="mini">Garantia até {{ i.garantia_ate }} {% if i.valida %}<span class="tag ok">válida</span>{% else %}<span class="tag erro">expirada</span>{% endif %}</div>
+        <a class="mini so-tela" href="{{ url_for('cliente_assistencia', item=i.item_id) }}">Problema com este produto? Pedir assistência</a></td>
       <td class="num">{{ (i.quantidade * i.preco_unit)|brl }}</td></tr>
     {% endfor %}
   </table>

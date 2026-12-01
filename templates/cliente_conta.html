@@ -21,16 +21,19 @@
   </a>
   {% endfor %}
   </div>
+  <p class="mini" style="margin-top:.5rem">PC com problema? {% for pc in meus_pcs %}<a href="{{ url_for('cliente_assistencia', pc=pc.v.id) }}">Pedir assistência para o {{ pc.v.passaporte }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
 </section>
 {% endif %}
 
 <section class="secao-cliente">
-  <h2>Assistência técnica</h2>
+  <div class="topo" style="margin-bottom:.75rem"><h2 style="margin:0">Assistência técnica</h2>
+    <span class="mini">Produto com defeito? Use o botão <strong>Pedir assistência</strong> na lista de garantias.</span></div>
   {% for o in ordens %}
   <a class="painel cartao-os" href="{{ url_for('cliente_os', oid=o.id) }}">
-    <div class="topo" style="margin:0"><div><strong>{{ o.equipamento }}</strong><div class="mini">OS #{{ o.id }} · entrada em {{ o.data_entrada|data(false) }} · atualizada {{ o.data_atualizacao|data }}</div></div>
+    <div class="topo" style="margin:0"><div><strong>{{ o.equipamento }}</strong><div class="mini">{{ TIPOS_OS[o.tipo or 'conserto'] }} · {{ 'Solicitação' if o.origem == 'site' else 'OS' }} #{{ o.id }} · entrada em {{ o.data_entrada|data(false) }} · atualizada {{ o.data_atualizacao|data }}</div></div>
       <span class="tag {{ 'ok' if o.status == 'pronto' else 'cobre' }}">{{ STATUS_OS[o.status] }}</span></div>
     {% include '_trilha.html' %}
+    {% if o.status == 'solicitado' %}<div class="flash aviso" style="margin:.75rem 0 0">Leve o produto à loja e informe a solicitação #{{ o.id }}.</div>{% endif %}
     {% if o.status == 'pronto' %}<div class="aviso-retirada">Pronto para retirada. Valor do serviço: {{ (o.mao_de_obra + o.pecas)|brl }}</div>{% endif %}
   </a>
   {% else %}<div class="painel vazio">Nenhum equipamento seu passou pela assistência.</div>{% endfor %}
@@ -52,13 +55,14 @@
   <h2>Garantias</h2>
   <div class="painel tabela-rolagem">
     <table>
-      <tr><th>Peça</th><th>Nº de série</th><th>Comprada em</th><th>Garantia até</th><th>Situação</th></tr>
+      <tr><th>Peça</th><th>Nº de série</th><th>Comprada em</th><th>Garantia até</th><th>Situação</th><th></th></tr>
       {% for gi in garantias %}
       <tr><td>{{ gi.nome }}<div class="mini">{{ gi.marca }} · {{ gi.categoria }}</div></td>
         <td>{% if gi.serial %}<span class="serial">{{ gi.serial }}</span>{% else %}<span class="mini">—</span>{% endif %}</td>
         <td>{{ gi.data|data(false) }}</td><td>{{ gi.garantia_ate }}</td>
-        <td>{% if gi.valida %}<span class="tag ok">Válida · {{ gi.dias }} dias</span>{% else %}<span class="tag erro">Expirada</span>{% endif %}</td></tr>
-      {% else %}<tr><td colspan="5" class="vazio">Nenhuma peça comprada com este CPF.</td></tr>{% endfor %}
+        <td>{% if gi.valida %}<span class="tag ok">Válida · {{ gi.dias }} dias</span>{% else %}<span class="tag erro">Expirada</span>{% endif %}</td>
+        <td><a class="btn sec peq" href="{{ url_for('cliente_assistencia', item=gi.item_id) }}">Pedir assistência</a></td></tr>
+      {% else %}<tr><td colspan="6" class="vazio">Nenhuma peça comprada com este CPF.</td></tr>{% endfor %}
     </table>
   </div>
 </section>

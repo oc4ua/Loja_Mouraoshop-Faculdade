@@ -13,10 +13,10 @@
   <table>
     <tr><th>OS</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Situação</th><th>Atualizada</th><th class="num">Valor</th></tr>
     {% for o in ordens %}
-    {% set cor = {'recebido':'', 'em_analise':'aviso', 'aguardando_peca':'erro', 'pronto':'ok', 'entregue':'cobre'}[o.status] %}
+    {% set cor = {'solicitado':'aviso', 'recebido':'', 'em_analise':'aviso', 'aguardando_peca':'erro', 'pronto':'ok', 'entregue':'cobre'}[o.status] %}
     <tr><td><a href="{{ link('os_ver', oid=o.id) }}"><strong>#{{ o.id }}</strong></a></td>
       <td>{{ o.cliente_nome }}<div class="mini">{{ o.cliente_telefone }}{% if o.cliente_doc %} · {{ o.cliente_doc|cpf }}{% endif %}</div></td>
-      <td>{{ o.equipamento }}<div class="mini">{{ o.defeito|truncate(60) }}</div></td>
+      <td>{{ o.equipamento }}<div class="mini">{% if o.origem == 'site' %}<span class="tag cobre">Pelo site</span> {% endif %}{% if o.tipo == 'troca' %}<span class="tag aviso">Troca</span> {% endif %}{{ o.defeito|truncate(60) }}</div></td>
       <td>{{ o.tecnico or '—' }}</td>
       <td><span class="tag {{ cor }}">{{ STATUS_OS[o.status] }}</span></td>
       <td class="mini">{{ o.data_atualizacao|data }}</td>

@@ -1,6 +1,7 @@
-{% set idx = etapas.index(o.status) %}
-<ol class="trilha {{ classe or '' }}" aria-label="Andamento: {{ STATUS_OS[o.status] }}">
-  {% for e in etapas %}
-  <li class="{{ 'feito' if loop.index0 < idx else 'atual' if loop.index0 == idx }}">{{ STATUS_OS[e] }}</li>
+{% set lista = etapas if (o.origem or 'loja') == 'site' else etapas[1:] %}
+{% set idx = lista.index(o.status) if o.status in lista else 0 %}
+<ol class="trilha {{ classe or '' }}" style="grid-template-columns: repeat({{ lista|length }}, 1fr)" aria-label="Andamento: {{ STATUS_OS[o.status] }}">
+  {% for e in lista %}
+  <li class="{{ 'feito' if loop.index0 < idx else 'atual' if loop.index0 == idx }}">{{ 'Solicitado' if e == 'solicitado' else STATUS_OS[e] }}</li>
   {% endfor %}
 </ol>
