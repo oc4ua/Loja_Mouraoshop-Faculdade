@@ -84,7 +84,7 @@
   {% endfor %}
 </nav>
 
-<section class="secao-loja">
+<section class="secao-loja" id="ofertas">
   <div class="cabeca-secao"><h2>Ofertas do dia</h2><span class="mini">{{ ofertas|length }} produtos com desconto</span></div>
   <div class="grade-produtos">{% for p in ofertas %}{{ card(p, url_for('loja_inicio')) }}{% endfor %}</div>
 </section>

@@ -73,7 +73,7 @@
     <table>
       <tr><th>Data</th><th>Produtos</th><th class="num">Total</th><th></th></tr>
       {% for c in compras %}
-      <tr><td>{{ c.data|data(false) }}<div class="mini">Pedido #{{ c.id }} · {{ 'no site' if c.canal == 'site' else 'na loja' }}</div></td><td>{{ c.produtos|truncate(80) }}</td>
+      <tr><td>{{ c.data|data(false) }}<div class="mini">Pedido #{{ c.id }} · {{ 'no site' if c.canal == 'site' else 'na loja' }}</div></td><td>{{ (c.produtos or '—')|truncate(80) }}</td>
         <td class="num"><strong>{{ c.total|brl }}</strong></td>
         <td><a class="btn sec peq" href="{{ url_for('cliente_compra', vid=c.id) }}">Comprovante</a></td></tr>
       {% else %}<tr><td colspan="4" class="vazio">Nenhuma compra com este CPF. Informe seu CPF no caixa da loja para que suas compras apareçam aqui.</td></tr>{% endfor %}

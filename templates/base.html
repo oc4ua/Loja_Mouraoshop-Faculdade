@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}MouraoShop{% endblock %} · MouraoShop</title>
+<link rel="icon" href="{{ url_for('static', filename='icone.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <div class="app">
   <aside class="lateral">
-    <div class="marca">MouraoShop<small>{{ 'Administração' if area == 'admin' else 'Equipe da loja' }}</small></div>
+    {% from '_logo.html' import logo %}
+    <div class="marca-logo">{{ logo('pequeno', subtitulo='Administração' if area == 'admin' else 'Equipe da loja') }}</div>
     <nav>
       {% set ep = request.endpoint or '' %}
       {% macro item(endpoint, texto, ativos=[]) %}

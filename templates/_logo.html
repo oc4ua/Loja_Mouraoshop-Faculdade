@@ -1,0 +1,18 @@
+{# Logo da MOURAOSHOP: chip laranja com "M" + nome #}
+{% macro logo(tamanho='', subtitulo=None, escuro=False) %}
+<span class="logo {{ tamanho }}{{ ' logo-escuro' if escuro }}">
+  <svg class="logo-icone" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs>
+    <g fill="#fb923c">
+      <rect x="0.5" y="14" width="6" height="3.4" rx="1.7"/><rect x="0.5" y="22.3" width="6" height="3.4" rx="1.7"/><rect x="0.5" y="30.6" width="6" height="3.4" rx="1.7"/>
+      <rect x="41.5" y="14" width="6" height="3.4" rx="1.7"/><rect x="41.5" y="22.3" width="6" height="3.4" rx="1.7"/><rect x="41.5" y="30.6" width="6" height="3.4" rx="1.7"/>
+      <rect x="14" y="0.5" width="3.4" height="6" rx="1.7"/><rect x="22.3" y="0.5" width="3.4" height="6" rx="1.7"/><rect x="30.6" y="0.5" width="3.4" height="6" rx="1.7"/>
+      <rect x="14" y="41.5" width="3.4" height="6" rx="1.7"/><rect x="22.3" y="41.5" width="3.4" height="6" rx="1.7"/><rect x="30.6" y="41.5" width="3.4" height="6" rx="1.7"/>
+    </g>
+    <rect x="5" y="5" width="38" height="38" rx="10" fill="url(#logo-grad)"/>
+    <rect x="9" y="9" width="30" height="30" rx="7" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.2"/>
+    <path d="M14.5 32.5 V16 L24 26.5 L33.5 16 V32.5" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span class="logo-texto"><span class="logo-nome">MOURAO<span class="logo-shop">SHOP</span></span>{% if subtitulo %}<span class="logo-sub">{{ subtitulo }}</span>{% endif %}</span>
+</span>
+{% endmacro %}
