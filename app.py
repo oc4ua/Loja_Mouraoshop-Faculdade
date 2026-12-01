@@ -12,7 +12,7 @@ from functools import wraps
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import (DB_PATH, adicionar_produtos_novos, aplicar_notas, conectar, cpf_valido, criar_banco, formatar_cpf,
+from database import (DB_PATH, adicionar_produtos_novos, agora_brasilia, aplicar_notas, conectar, cpf_valido, criar_banco, formatar_cpf,
                       preencher_passaportes, so_digitos)
 
 app = Flask(__name__)
@@ -171,7 +171,7 @@ def fechar_db(_exc):
 
 
 def agora():
-    return datetime.now().isoformat(timespec="seconds")
+    return agora_brasilia().isoformat(timespec="seconds")
 
 
 def numero(valor, padrao=0.0):
@@ -298,19 +298,19 @@ def admin_sair():
 @app.route("/admin")
 @equipe()
 def admin_painel():
-    hoje = datetime.now().date().isoformat()
+    hoje = agora_brasilia().date().isoformat()
     r = db().execute("SELECT COUNT(*), COALESCE(SUM(total),0) FROM vendas WHERE date(data)=?", (hoje,)).fetchone()
     vendas_hoje, fat_hoje = r[0], r[1]
     nomes = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
     dias = []
     for i in range(6, -1, -1):
-        d = (datetime.now() - timedelta(days=i)).date()
+        d = (agora_brasilia() - timedelta(days=i)).date()
         v = db().execute("SELECT COALESCE(SUM(total),0) FROM vendas WHERE date(data)=?", (d.isoformat(),)).fetchone()[0]
         dias.append({"rotulo": nomes[d.weekday()], "dia": d.strftime("%d/%m"), "valor": v, "hoje": i == 0})
     maximo = max(d["valor"] for d in dias) or 1
     for d in dias:
         d["pct"] = max(2, round(d["valor"] / maximo * 100))
-    semana = (datetime.now() - timedelta(days=7)).isoformat()
+    semana = (agora_brasilia() - timedelta(days=7)).isoformat()
     mais_vendidos = db().execute("""
         SELECT p.nome, p.marca, SUM(i.quantidade) qtd, SUM(i.quantidade*i.preco_unit) total
         FROM venda_itens i JOIN produtos p ON p.id=i.produto_id JOIN vendas v ON v.id=i.venda_id
@@ -627,7 +627,7 @@ def garantia():
             if s["venda_id"]:
                 v = db().execute("SELECT * FROM vendas WHERE id=?", (s["venda_id"],)).fetchone()
                 ate = somar_meses(datetime.fromisoformat(v["data"]), s["garantia_meses"])
-                info.update(venda=v, ate=ate.strftime("%d/%m/%Y"), valida=ate >= datetime.now(), dias=(ate - datetime.now()).days)
+                info.update(venda=v, ate=ate.strftime("%d/%m/%Y"), valida=ate >= agora_brasilia(), dias=(ate - agora_brasilia()).days)
     exemplos = db().execute("SELECT serial FROM seriais WHERE status='vendido' ORDER BY RANDOM() LIMIT 3").fetchall()
     return render_template("garantia.html", serial=serial, info=info, exemplos=exemplos)
 
@@ -860,7 +860,7 @@ def vend_api_vendas():
 def vend_orcamentos():
     lista = db().execute("""SELECT o.*, c.telefone FROM orcamentos o LEFT JOIN clientes c ON c.id=o.cliente_id
                             ORDER BY o.status='aberto' DESC, o.data DESC""").fetchall()
-    return render_template("orcamentos.html", orcamentos=lista, hoje=datetime.now().date().isoformat())
+    return render_template("orcamentos.html", orcamentos=lista, hoje=agora_brasilia().date().isoformat())
 
 
 @app.route("/vendedor/orcamentos/<int:oid>")
@@ -895,7 +895,7 @@ def itens_com_garantia(vid):
                              JOIN produtos p ON p.id=i.produto_id JOIN vendas v ON v.id=i.venda_id WHERE i.venda_id=?""", (vid,)):
         ate = somar_meses(datetime.fromisoformat(i["data"]), i["garantia_meses"])
         d = {k: i[k] for k in i.keys()}
-        d.update(garantia_ate=ate.strftime("%d/%m/%Y"), valida=ate >= datetime.now(), dias=(ate - datetime.now()).days)
+        d.update(garantia_ate=ate.strftime("%d/%m/%Y"), valida=ate >= agora_brasilia(), dias=(ate - agora_brasilia()).days)
         itens.append(d)
     return itens
 
@@ -1026,7 +1026,7 @@ def cliente_conta():
                            ativas=[x for x in garantias if x["valida"]],
                            pedidos=[c for c in compras if c["canal"] == "site" and c["status_pedido"] != "entregue"],
                            total_gasto=sum(c["total"] for c in compras), etapas=ETAPAS_OS,
-                           hoje=datetime.now().date().isoformat())
+                           hoje=agora_brasilia().date().isoformat())
 
 
 @app.route("/conta/compras/<int:vid>")
@@ -1293,7 +1293,7 @@ def loja_checkout():
             if not (13 <= len(num_cartao) <= 19) or not luhn_ok(num_cartao):
                 erro = "Número do cartão inválido. Para testar, use 4111 1111 1111 1111."
             elif len(validade) != 4 or not 1 <= int(validade[:2]) <= 12 or \
-                    (2000 + int(validade[2:]), int(validade[:2])) < (datetime.now().year, datetime.now().month):
+                    (2000 + int(validade[2:]), int(validade[:2])) < (agora_brasilia().year, agora_brasilia().month):
                 erro = "Validade do cartão inválida ou vencida (use MM/AA)."
             elif not dados.get("nome_cartao", "").strip():
                 erro = "Informe o nome impresso no cartão."

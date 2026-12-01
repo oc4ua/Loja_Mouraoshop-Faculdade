@@ -2,7 +2,18 @@
 import os
 import random
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+try:  # horário de Brasília, mesmo que o servidor esteja em outro fuso (o PythonAnywhere usa UTC)
+    from zoneinfo import ZoneInfo
+    FUSO = ZoneInfo("America/Sao_Paulo")
+except Exception:  # Windows sem a base de fusos: Brasília não tem horário de verão desde 2019
+    FUSO = timezone(timedelta(hours=-3))
+
+
+def agora_brasilia():
+    """Data e hora atuais em Brasília (sem fuso anexado, como o banco guarda)."""
+    return datetime.now(FUSO).replace(tzinfo=None)
 
 from werkzeug.security import generate_password_hash
 
@@ -329,7 +340,7 @@ def adicionar_produtos_novos(conn):
     forn = conn.execute("SELECT id FROM fornecedores ORDER BY id LIMIT 1").fetchone()
     for p in PRODUTOS:
         if p[0] not in existentes:
-            cadastrar_produto(conn, p, forn[0] if forn else None, datetime.now())
+            cadastrar_produto(conn, p, forn[0] if forn else None, agora_brasilia())
 
 
 def conectar():
@@ -345,7 +356,7 @@ def criar_banco():
     conn = conectar()
     conn.executescript(SCHEMA)
     random.seed(42)
-    agora = datetime.now()
+    agora = agora_brasilia()
 
     usuarios = [
         ("Ana Souza", "admin", "admin123", "admin"),
